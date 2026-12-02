@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ur" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>China Supplier Bill to PKR & Landed Cost</title>
+  <title>China Supplier Bill to PKR &amp; Landed Cost</title>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -13,7 +13,7 @@
       color: #1f2937;
     }
     .container {
-      max-width: 780px;
+      max-width: 860px;
       margin: auto;
       background: #ffffff;
       border-radius: 12px;
@@ -31,13 +31,20 @@
       gap: 14px;
       margin-bottom: 16px;
     }
+    .media-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
     label {
       display: block;
       font-size: 13px;
       font-weight: bold;
       margin-bottom: 6px;
     }
-    input, textarea {
+    input[type="number"], textarea {
       width: 100%;
       box-sizing: border-box;
       padding: 10px;
@@ -46,20 +53,60 @@
       font-size: 14px;
     }
     textarea {
-      min-height: 110px;
+      min-height: 150px;
       resize: vertical;
     }
-    button {
+    .btn {
       background: #2563eb;
       color: #fff;
       border: none;
-      padding: 12px 20px;
+      padding: 10px 16px;
       border-radius: 8px;
-      font-size: 15px;
+      font-size: 14px;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-    button:hover {
+    .btn:hover {
       background: #1d4ed8;
+    }
+    .btn-secondary {
+      background: #374151;
+    }
+    .btn-secondary:hover {
+      background: #1f2937;
+    }
+    .btn-success {
+      background: #059669;
+    }
+    .btn-success:hover {
+      background: #047857;
+    }
+    .btn-outline {
+      background: #ffffff;
+      color: #1f2937;
+      border: 1px solid #9ca3af;
+    }
+    .btn-outline:hover {
+      background: #f3f4f6;
+    }
+    .attached-list {
+      font-size: 13px;
+      color: #374151;
+      background: #f9fafb;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    .preview-img {
+      max-width: 240px;
+      max-height: 180px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      margin-top: 10px;
+      display: none;
     }
     .result-box {
       margin-top: 20px;
@@ -70,72 +117,219 @@
       white-space: pre-wrap;
       line-height: 1.6;
     }
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .container {
+        box-shadow: none;
+        max-width: 100%;
+        padding: 10px;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .result-box {
+        border: 1px solid #000;
+        background: #ffffff;
+      }
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>چائنا سپلائر بل — RMB سے PKR اور لینڈڈ کاسٹ</h1>
+    <h1>China Supplier Bill — RMB to PKR &amp; Landed Cost</h1>
 
-    <div class="grid">
+    <div class="grid no-print">
       <div>
-        <label for="rmbRate">RMB to PKR ریٹ</label>
+        <label for="rmbRate">RMB to PKR Rate</label>
         <input id="rmbRate" type="number" step="0.01" value="38.5" />
       </div>
       <div>
-        <label for="freightPkr">فریٹ / شپنگ خرچہ (PKR)</label>
+        <label for="freightPkr">Freight / Shipping Cost (PKR)</label>
         <input id="freightPkr" type="number" step="0.01" value="0" />
       </div>
       <div>
-        <label for="dutyPkr">کسٹم / کلیئرنس / دیگر خرچہ (PKR)</label>
+        <label for="dutyPkr">Customs / Clearance / Other Cost (PKR)</label>
         <input id="dutyPkr" type="number" step="0.01" value="0" />
       </div>
     </div>
 
-    <div style="margin-bottom: 16px;">
-      <label for="billText">چائنا بل / آئٹمز کی تفصیل پیسٹ کریں</label>
-      <textarea id="billText" placeholder="یہاں سپلائر بل یا آئٹمز پیسٹ کریں..."></textarea>
+    <div class="media-bar no-print">
+      <button id="cameraBtn" type="button" class="btn btn-secondary">Take Photo</button>
+      <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none" />
+
+      <button id="photoBtn" type="button" class="btn btn-outline">Upload Photo</button>
+      <input id="photoInput" type="file" accept="image/*" style="display:none" />
+
+      <button id="pdfAddBtn" type="button" class="btn btn-secondary">+ Add PDF File</button>
+      <input id="pdfInput" type="file" accept="application/pdf,.pdf" multiple style="display:none" />
+
+      <button id="clearBillBtn" type="button" class="btn btn-outline">Clear Bill</button>
     </div>
 
-    <button id="sendBtn" type="button">حساب اور ترجمہ بھیجیں</button>
+    <div id="attachedFiles" class="attached-list no-print">
+      Attached files: None yet. You can add multiple PDFs or take/upload a photo.
+    </div>
 
-    <div id="output" class="result-box">نتیجہ یہاں ظاہر ہوگا...</div>
+    <div style="margin-bottom: 12px;">
+      <label for="billText">China Bill / Items Details (Combined / Editable)</label>
+      <textarea id="billText" placeholder="Paste supplier bill, take/upload a photo, or add PDF files here..."></textarea>
+      <img id="photoPreview" class="preview-img" alt="Captured bill preview" />
+    </div>
+
+    <div class="actions-row no-print">
+      <button id="sendBtn" type="button" class="btn">Calculate &amp; Translate</button>
+      <button id="downloadPdfBtn" type="button" class="btn btn-success">Download PDF</button>
+    </div>
+
+    <div id="output" class="result-box">Result will appear here...</div>
   </div>
 
   <script>
     const WEBHOOK_URL = "https://primary-production-34a63.up.railway.app/webhook/supplier-bill-to-pkr";
 
+    const billTextEl = document.getElementById("billText");
+    const outputEl = document.getElementById("output");
+    const attachedFilesEl = document.getElementById("attachedFiles");
+    const photoPreviewEl = document.getElementById("photoPreview");
+    const cameraInputEl = document.getElementById("cameraInput");
+    const photoInputEl = document.getElementById("photoInput");
+    const pdfInputEl = document.getElementById("pdfInput");
+
+    let latestImageBase64 = null;
+    let attachedNames = [];
+
+    function updateAttachedList() {
+      if (attachedNames.length === 0) {
+        attachedFilesEl.textContent = "Attached files: None yet. You can add multiple PDFs or take/upload a photo.";
+      } else {
+        attachedFilesEl.textContent = "Attached / Added items: " + attachedNames.join(" | ");
+      }
+    }
+
+    function appendToBill(sectionTitle, content) {
+      const current = billTextEl.value.trim();
+      const block = `--- ${sectionTitle} ---\n${content.trim()}`;
+      billTextEl.value = current ? `${current}\n\n${block}` : block;
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Extract readable text streams from standard text-based PDFs without external libraries
+    async function extractTextFromPdf(file) {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      let raw = "";
+      for (let i = 0; i < bytes.length; i++) {
+        raw += String.fromCharCode(bytes[i]);
+      }
+
+      const chunks = [];
+      const parenRegex = /\(([^()\\]*(?:\\.[^()\\]*)*)\)/g;
+      let match;
+      while ((match = parenRegex.exec(raw)) !== null) {
+        const cleaned = match[1]
+          .replace(/\\n/g, "\n")
+          .replace(/\\r/g, " ")
+          .replace(/\\t/g, " ")
+          .replace(/\\\(/g, "(") .replace(/\\\)/g, ")")
+          .replace(/\\\\/g, "\\")
+          .replace(/[^\x20-\x7E\n]/g, "")
+          .trim();
+        if (cleaned.length > 1) {
+          chunks.push(cleaned);
+        }
+      }
+
+      const joined = chunks.join(" ").replace(/\s{2,}/g, " ").trim();
+      if (joined.length >= 15) {
+        return joined;
+      }
+      return `[PDF File Added: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB) — If this PDF is a scanned image, please also attach a photo or paste the item lines.]`;
+    }
+
+    async function handleImageFile(file, sourceLabel) {
+      if (!file) return;
+      const dataUrl = await fileToDataUrl(file);
+      latestImageBase64 = dataUrl;
+      photoPreviewEl.src = dataUrl;
+      photoPreviewEl.style.display = "block";
+
+      const label = `${sourceLabel}: ${file.name || "camera_photo.jpg"}`;
+      attachedNames.push(label);
+      updateAttachedList();
+
+      appendToBill(
+        label,
+        `[Photo attached: ${file.name || "camera_photo.jpg"} — ready for bill details / OCR]`
+      );
+    }
+
+    document.getElementById("cameraBtn").addEventListener("click", () => {
+      cameraInputEl.click();
+    });
+
+    document.getElementById("photoBtn").addEventListener("click", () => {
+      photoInputEl.click();
+    });
+
+    cameraInputEl.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      await handleImageFile(file, "Camera Photo");
+      e.target.value = "";
+    });
+
+    photoInputEl.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      await handleImageFile(file, "Uploaded Photo");
+      e.target.value = "";
+    });
+
+    document.getElementById("pdfAddBtn").addEventListener("click", () => {
+      pdfInputEl.click();
+    });
+
+    pdfInputEl.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      outputEl.textContent = "Reading PDF file(s)...";
+      for (const file of files) {
+        const extracted = await extractTextFromPdf(file);
+        attachedNames.push(`PDF: ${file.name}`);
+        appendToBill(`PDF File: ${file.name}`, extracted);
+      }
+      updateAttachedList();
+      outputEl.textContent = "PDF detail(s) added to the bill box. Click 'Calculate & Translate' when ready.";
+      e.target.value = "";
+    });
+
+    document.getElementById("clearBillBtn").addEventListener("click", () => {
+      billTextEl.value = "";
+      latestImageBase64 = null;
+      attachedNames = [];
+      photoPreviewEl.src = "";
+      photoPreviewEl.style.display = "none";
+      updateAttachedList();
+      outputEl.textContent = "Result will appear here...";
+    });
+
     document.getElementById("sendBtn").addEventListener("click", async () => {
-      const output = document.getElementById("output");
       const rmbRate = parseFloat(document.getElementById("rmbRate").value || 0);
       const freightPkr = parseFloat(document.getElementById("freightPkr").value || 0);
-      const dutyPkr = parseFloat(document.getElementById("dutyPkr").value || 0);
-      const billText = document.getElementById("billText").value.trim();
-
-      if (!billText) {
-        output.textContent = "براہ کرم پہلے چائنا بل کی تفصیل لکھیں یا پیسٹ کریں۔";
-        return;
-      }
-
-      output.textContent = "پروسیس ہو رہا ہے...";
-
-      try {
-        const res = await fetch(WEBHOOK_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            rmb_rate: rmbRate,
-            freight_pkr: freightPkr,
-            duty_pkr: dutyPkr,
-            bill_text: billText
-          })
-        });
-
-        const data = await res.text();
-        output.textContent = data;
-      } catch (err) {
-        output.textContent = "ایرر آیا: " + err.message;
-      }
-    });
-  </script>
-</body>
-</html>
+      const dutyPkr = parseFloat(document.getElementById("dutyPkr").value ||
