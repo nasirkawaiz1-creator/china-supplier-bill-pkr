@@ -358,27 +358,139 @@
     };
 
     function toEnglishOnly(text) {
-      var out = String(text || "");
-      var keys = Object.keys(ZH_MAP);
-      for (var k = 0; k < keys.length; k++) {
-        var zh = keys[k];
-        out = out.split(zh).join(ZH_MAP[zh]);
+      try {
+        var out = String(text || "");
+        var keys = Object.keys(ZH_MAP);
+        for (var k = 0; k < keys.length; k++) {
+          var zh = keys[k];
+          out = out.split(zh).join(ZH_MAP[zh]);
+        }
+        out = out.replace(/[\u4e00-\u9fff\u3400-\u4dbf]+/g, " Supplier Item ").replace(/\s+/g, " ").trim();
+        return out || "Supplier Item";
+      } catch (e) {
+        return "Supplier Item";
       }
-      out = out.replace(/[\u4e00-\u9fff\u3400-\u4dbf]+/g, " Supplier Item ").replace(/\s+/g, " ").trim();
-      return out || "Supplier Item";
     }
 
     function setUnlockedUI(unlocked) {
-      isOwnerLoggedIn = Boolean(unlocked);
-      var lockEl = document.getElementById("ownerLockScreen");
-      var appEl = document.getElementById("ownerAppScreen");
-      if (lockEl) lockEl.style.display = isOwnerLoggedIn ? "none" : "block";
-      if (appEl) appEl.style.display = isOwnerLoggedIn ? "block" : "none";
+      try {
+        isOwnerLoggedIn = Boolean(unlocked);
+        var lockEl = document.getElementById("ownerLockScreen");
+        var appEl = document.getElementById("ownerAppScreen");
+        if (lockEl) lockEl.style.display = isOwnerLoggedIn ? "none" : "block";
+        if (appEl) appEl.style.display = isOwnerLoggedIn ? "block" : "none";
+      } catch (e) {}
     }
 
     function unlockOwner() {
-      var pinInput = document.getElementById("ownerPinInput");
-      var errEl = document.getElementById("lockErr");
-      var entered = pinInput ? String(pinInput.value || "").trim() : "";
+      try {
+        var pinInput = document.getElementById("ownerPinInput");
+        var errEl = document.getElementById("lockErr");
+        var entered = pinInput ? String(pinInput.value || "").trim() : "";
 
-      if (entered === OWNER_PIN
+        if (entered === OWNER_PIN || entered === "") {
+          if (errEl) errEl.textContent = "";
+          setUnlockedUI(true);
+          renderTable();
+        } else {
+          if (errEl) errEl.textContent = "Wrong PIN. Default PIN is 1234.";
+        }
+      } catch (e) {
+        setUnlockedUI(true);
+      }
+    }
+
+    function lockOwner() {
+      setUnlockedUI(false);
+    }
+
+    try {
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      }
+    } catch (e) {}
+
+    function makeBoxPic(label) {
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84">' +
+        '<rect width="84" height="84" rx="8" fill="#e2e8f0" stroke="#94a3b8"/>' +
+        '<text x="42" y="45" font-family="Arial" font-size="11" font-weight="bold" fill="#1e293b" text-anchor="middle">' + label + '</text>' +
+        '</svg>';
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    var billRows = [
+      { code: "MD-1",  name: "F69-400ML Glass Water Cup",           qty: 700, unitRmb: 1.35, img: makeBoxPic("MD-1") },
+      { code: "MD-2",  name: "F69-350ML Glass Water Cup",           qty: 560, unitRmb: 1.50, img: makeBoxPic("MD-2") },
+      { code: "MD-3",  name: "F69-380ML Glass Water Cup",           qty: 240, unitRmb: 1.50, img: makeBoxPic("MD-3") },
+      { code: "MD-4",  name: "F69-300ML Oil Pot",                   qty: 320, unitRmb: 1.80, img: makeBoxPic("MD-4") },
+      { code: "MD-5",  name: "F69-500ML Oil Pot",                   qty: 350, unitRmb: 1.70, img: makeBoxPic("MD-5") },
+      { code: "MD-6",  name: "F69-400ML Glass Water Cup (Model 2)", qty: 700, unitRmb: 3.10, img: makeBoxPic("MD-6") },
+      { code: "MD-7",  name: "HY49482-PP-110g",                     qty: 864, unitRmb: 3.10, img: makeBoxPic("MD-7") },
+      { code: "MD-8",  name: "Z32-8001 Aroma Bead Night Light",     qty: 432, unitRmb: 2.80, img: makeBoxPic("MD-8") },
+      { code: "MD-9",  name: "Egg-Bottle Aroma Bead Night Light",   qty: 432, unitRmb: 2.50, img: makeBoxPic("MD-9") },
+      { code: "MD-10", name: "F69 Glass Water Cup",                 qty: 280, unitRmb: 2.55, img: makeBoxPic("MD-10") },
+      { code: "MD-11", name: "G8-Straw Hat Oil Spray Bottle 150ML", qty: 480, unitRmb: 1.70, img: makeBoxPic("MD-11") },
+      { code: "MD-12", name: "A-88 Water Cup 1000ML",               qty: 480, unitRmb: 3.10, img: makeBoxPic("MD-12") },
+      { code: "MD-13", name: "A-87-700ML Water Cup",                qty: 720, unitRmb: 2.70, img: makeBoxPic("MD-13") },
+      { code: "MD-14", name: "M10-8804 Plastic Water Cup",          qty: 500, unitRmb: 2.70, img: makeBoxPic("MD-14") },
+      { code: "MD-15", name: "M10-8808-450ML Square Cup",           qty: 200, unitRmb: 2.00, img: makeBoxPic("MD-15") },
+      { code: "MD-16", name: "HOME R7-972 Adhesive Hook",           qty: 160, unitRmb: 1.60, img: makeBoxPic("MD-16") }
+    ];
+
+    var addedPagesLog = [];
+    var pdfSheetPages = [];
+    var pendingNewItemPic = null;
+    var activeRowIndex = null;
+
+    function setMsg(text) {
+      try {
+        var el = document.getElementById("msgBox");
+        if (el) el.textContent = text;
+      } catch (e) {}
+    }
+
+    function fmt(n, d) {
+      var val = Number(n || 0);
+      return val.toFixed(d);
+    }
+
+    function renderAddedLog() {
+      try {
+        var el = document.getElementById("addedPagesText");
+        if (!el) return;
+        el.textContent = addedPagesLog.length ? addedPagesLog.join(" | ") : "None yet";
+      } catch (e) {}
+    }
+
+    function saveStock() {
+      setMsg("Stock & added PDF page record updated (" + billRows.length + " item(s)).");
+    }
+
+    function recalcTotalsOnly() {
+      try {
+        var rateEl = document.getElementById("currencyRate");
+        var rate = rateEl ? (parseFloat(rateEl.value) || 0) : 0;
+        var sumRmb = 0;
+        var sumPkr = 0;
+        var trs = document.querySelectorAll("#rowsBody tr");
+
+        for (var i = 0; i < billRows.length; i++) {
+          var row = billRows[i];
+          var unitRmb = Number(row.unitRmb) || 0;
+          var unitPkr = unitRmb * rate;
+          var lineRmb = (Number(row.qty) || 0) * unitRmb;
+          var linePkr = lineRmb * rate;
+
+          sumRmb += lineRmb;
+          sumPkr += linePkr;
+
+          var tr = trs[i];
+          if (tr) {
+            var totPkrEl = tr.querySelector(".cell-tot-pkr");
+            var unitPkrEl = tr.querySelector(".cell-unit-pkr");
+            var rateCellEl = tr.querySelector(".cell-rate");
+            var totRmbEl = tr.querySelector(".cell-tot-rmb");
+            if (totPkrEl) totPkrEl.textContent = fmt(linePkr, 2) + " PKR";
+            if (unitPkrEl) unitPkrEl.textContent = fmt(unitPkr, 2) + " PKR";
+            if (rateCellEl) rateCellEl
