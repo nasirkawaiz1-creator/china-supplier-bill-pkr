@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Owner PDF to Stock — English, RMB &amp; PKR, Client Price &amp; PDF</title>
+  <title>China Trip Bill &amp; Stock — English, RMB Rate &amp; PKR</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     body {
@@ -14,7 +14,7 @@
       color: #111827;
     }
     .container {
-      max-width: 1220px;
+      max-width: 1180px;
       margin: auto;
       background: #ffffff;
       border-radius: 12px;
@@ -53,7 +53,7 @@
       margin: 14px 0 16px 0;
     }
     .field {
-      min-width: 165px;
+      min-width: 175px;
       flex: 1;
     }
     label {
@@ -121,10 +121,6 @@
       color: #065f46;
       background: #ecfdf5;
     }
-    .client-highlight {
-      color: #92400e;
-      background: #fffbeb;
-    }
     .thumb {
       width: 68px;
       height: 68px;
@@ -157,6 +153,15 @@
       width: 100%;
       border-radius: 6px;
       display: block;
+    }
+    .record-box {
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #334155;
     }
     .add-box {
       margin-top: 16px;
@@ -213,7 +218,7 @@
 <body>
   <div id="ownerLockScreen" class="lock-card">
     <h2 style="margin-top:0;">POS / Owner Login</h2>
-    <p style="font-size:13px; color:#4b5563;">Enter owner PIN to open editable stock, pricing &amp; PDF sheet.</p>
+    <p style="font-size:13px; color:#4b5563;">Enter owner PIN to open China supplier stock, RMB rate &amp; PKR sheet.</p>
     <div style="text-align:left; margin-top:14px;">
       <label for="ownerPinInput">Owner PIN</label>
       <input id="ownerPinInput" type="password" placeholder="Default PIN: 1234" onkeydown="if(event.key==='Enter') unlockOwner();" />
@@ -224,7 +229,7 @@
 
   <div id="ownerAppScreen" class="container" style="display:none;">
     <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; align-items:center;">
-      <h1>Stock &amp; Client PDF — English, Rate, Extra Price &amp; Download</h1>
+      <h1>China Stock &amp; Pricing — English, RMB Rate &amp; PKR</h1>
       <div class="top-actions no-print">
         <button type="button" class="btn btn-dark" onclick="document.getElementById('pdfInput').click()">+ Add PDF</button>
         <input id="pdfInput" type="file" accept="application/pdf,.pdf" style="display:none" onchange="handlePdfAdd(this)" />
@@ -241,30 +246,25 @@
       </div>
     </div>
 
-    <div id="msgBox" class="msg-box no-print">Editable stock ready in English. Change rate/extra price, click Save Stock, or Download PDF.</div>
+    <div id="msgBox" class="msg-box no-print">Genuine vendor RMB &amp; PKR pricing active. Edit RMB rate or item price anytime.</div>
 
     <div class="rate-bar no-print">
       <div class="field">
-        <label for="currencyRate">Current Rate (1 RMB = PKR — Editable)</label>
+        <label for="currencyRate">Today's Rate (1 RMB = PKR — Manual / Editable)</label>
         <input id="currencyRate" type="number" step="0.01" value="21.50" oninput="recalcTotalsOnly()" />
       </div>
       <div class="field">
-        <label for="quickAddRate">Add / Change Rate</label>
-        <input id="quickAddRate" type="number" step="0.01" placeholder="Enter new rate e.g. 22.00" />
+        <label for="quickAddRate">Change RMB Rate</label>
+        <input id="quickAddRate" type="number" step="0.01" placeholder="Enter today's RMB rate e.g. 21.80" />
       </div>
       <div>
-        <button type="button" class="btn" onclick="applyNewRate()">+ Add Rate</button>
-      </div>
-      <div class="field">
-        <label for="extraClientPct">Client Extra Price / Markup (%)</label>
-        <input id="extraClientPct" type="number" min="0" max="200" step="0.5" value="15" oninput="recalcTotalsOnly()" />
+        <button type="button" class="btn" onclick="applyNewRate()">+ Apply Rate</button>
       </div>
     </div>
 
     <div class="total-line">
-      <div>Base PKR: <span id="grandPkr">0.00</span> PKR</div>
-      <div>Client Offer PKR (+<span id="extraPctLabel">15.0</span>%): <span id="grandClientPkr">0.00</span> PKR</div>
-      <div>Current Rate: <span id="activeRateText">21.50</span></div>
+      <div>Total PKR: <span id="grandPkr">0.00</span> PKR</div>
+      <div>RMB Rate: <span id="activeRateText">21.50</span> PKR</div>
       <div>Total RMB: <span id="grandRmb">0.00</span> RMB</div>
     </div>
 
@@ -274,8 +274,8 @@
           <th>Code</th>
           <th>Picture</th>
           <th>Item (English)</th>
-          <th>Base PKR</th>
-          <th>Client Price (PKR)</th>
+          <th>Total (PKR)</th>
+          <th>Unit (PKR)</th>
           <th>Rate</th>
           <th>Qty</th>
           <th>Unit (RMB)</th>
@@ -286,22 +286,23 @@
       <tbody id="rowsBody"></tbody>
     </table>
 
+    <div id="addedPagesRecord" class="record-box">
+      <strong>Added PDF Pages Record:</strong> <span id="addedPagesText">None yet</span>
+    </div>
+
     <div id="pdfSheetSection" class="pdf-sheet-section">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <strong>PDF Pages (English — Included in Download PDF)</strong>
+        <strong>Pending PDF Pages (Click Add to Stock to move page into stock &amp; hide from pending list)</strong>
         <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-green btn-sm" onclick="addPdfPagesToStock()">Add to Stock</button>
-          <button type="button" class="btn btn-red btn-sm" onclick="deletePdfSheets()">Delete PDF Pages</button>
+          <button type="button" class="btn btn-green btn-sm" onclick="addAllPdfPagesToStock()">Add All to Stock</button>
+          <button type="button" class="btn btn-red btn-sm" onclick="deletePdfSheets()">Delete Pending</button>
         </div>
       </div>
       <div id="pdfSheetGrid" class="pdf-sheet-grid"></div>
-      <div class="no-print" style="margin-top:10px;">
-        <button type="button" class="btn btn-green" onclick="addPdfPagesToStock()">Add to Stock (Convert to English &amp; Pricing)</button>
-      </div>
     </div>
 
     <div class="add-box no-print">
-      <strong>+ Add New Item / Pricing</strong>
+      <strong>+ Add New Item / Vendor RMB Price</strong>
       <div class="add-grid">
         <div>
           <label for="itemCode">Code</label>
@@ -316,7 +317,7 @@
           <input id="itemQty" type="number" step="1" value="100" />
         </div>
         <div>
-          <label for="itemRmb">Price (RMB)</label>
+          <label for="itemRmb">Vendor Price (RMB)</label>
           <input id="itemRmb" type="number" step="0.01" value="2.50" />
         </div>
         <div>
@@ -333,7 +334,8 @@
   <script>
     var OWNER_PIN = "1234";
     var AUTH_KEY = "owner_bill_unlocked_v1";
-    var STOCK_STORAGE_KEY = "owner_stock_items_v1";
+    var STOCK_STORAGE_KEY = "owner_china_stock_v1";
+    var LOG_STORAGE_KEY = "owner_added_pdf_log_v1";
 
     var ZH_MAP = {
       "玻璃杯": "Glass Cup",
@@ -346,7 +348,7 @@
       "夜灯": "Night Light",
       "香薰": "Aroma Bead",
       "挂钩": "Adhesive Hook",
-      "送货清单": "Delivery Sheet",
+      "送货清单": "Supplier Sheet",
       "客户": "Customer",
       "巴基斯坦": "Pakistan",
       "单价": "Unit Price",
@@ -362,8 +364,8 @@
       Object.keys(ZH_MAP).forEach(function (zh) {
         out = out.split(zh).join(ZH_MAP[zh]);
       });
-      out = out.replace(/[\u4e00-\u9fff\u3400-\u4dbf]+/g, " Product ").replace(/\s+/g, " ").trim();
-      return out || "Product Item";
+      out = out.replace(/[\u4e00-\u9fff\u3400-\u4dbf]+/g, " Supplier Item ").replace(/\s+/g, " ").trim();
+      return out || "Supplier Item";
     }
 
     function applyAuthState() {
@@ -433,7 +435,19 @@
       return DEFAULT_ROWS.slice();
     }
 
+    function loadAddedLog() {
+      try {
+        var raw = localStorage.getItem(LOG_STORAGE_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+
     var billRows = loadSavedStock();
+    var addedPagesLog = loadAddedLog();
     var pdfSheetPages = [];
     var pendingNewItemPic = null;
     var activeRowIndex = null;
@@ -449,47 +463,51 @@
       });
     }
 
+    function renderAddedLog() {
+      var el = document.getElementById("addedPagesText");
+      if (!addedPagesLog.length) {
+        el.textContent = "None yet";
+      } else {
+        el.textContent = addedPagesLog.join(" | ");
+      }
+    }
+
     function saveStock() {
       try {
         localStorage.setItem(STOCK_STORAGE_KEY, JSON.stringify(billRows));
-        setMsg("Stock saved (" + billRows.length + " items). Ready to Download PDF for client.");
+        localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(addedPagesLog));
+        setMsg("Stock & added PDF page record saved.");
       } catch (e) {
-        setMsg("Stock updated in sheet (storage full for large images, still ready for Download PDF).");
+        setMsg("Stock updated in sheet.");
       }
     }
 
     function recalcTotalsOnly() {
       var rate = parseFloat(document.getElementById("currencyRate").value) || 0;
-      var extraPct = parseFloat(document.getElementById("extraClientPct").value) || 0;
-      var mult = 1 + extraPct / 100;
-
       var sumRmb = 0;
       var sumPkr = 0;
-      var sumClientPkr = 0;
       var trs = document.querySelectorAll("#rowsBody tr");
 
       for (var i = 0; i < billRows.length; i++) {
         var row = billRows[i];
-        var lineRmb = (Number(row.qty) || 0) * (Number(row.unitRmb) || 0);
+        var unitRmb = Number(row.unitRmb) || 0;
+        var unitPkr = unitRmb * rate;
+        var lineRmb = (Number(row.qty) || 0) * unitRmb;
         var linePkr = lineRmb * rate;
-        var clientPkr = linePkr * mult;
 
         sumRmb += lineRmb;
         sumPkr += linePkr;
-        sumClientPkr += clientPkr;
 
         var tr = trs[i];
         if (tr) {
           tr.querySelector(".cell-tot-pkr").textContent = fmt(linePkr, 2) + " PKR";
-          tr.querySelector(".cell-client-pkr").textContent = fmt(clientPkr, 2) + " PKR";
+          tr.querySelector(".cell-unit-pkr").textContent = fmt(unitPkr, 2) + " PKR";
           tr.querySelector(".cell-rate").textContent = fmt(rate, 2);
           tr.querySelector(".cell-tot-rmb").textContent = fmt(lineRmb, 2) + " RMB";
         }
       }
 
       document.getElementById("grandPkr").textContent = fmt(sumPkr, 2);
-      document.getElementById("grandClientPkr").textContent = fmt(sumClientPkr, 2);
-      document.getElementById("extraPctLabel").textContent = fmt(extraPct, 1);
       document.getElementById("activeRateText").textContent = fmt(rate, 2);
       document.getElementById("grandRmb").textContent = fmt(sumRmb, 2);
     }
@@ -505,49 +523,63 @@
       sec.style.display = "block";
       var html = "";
       for (var i = 0; i < pdfSheetPages.length; i++) {
+        var englishTitle = toEnglishOnly(pdfSheetPages[i].title);
         html += "<div class='pdf-sheet-card'>" +
           "<img src='" + pdfSheetPages[i].img + "' alt='Page " + (i + 1) + "' />" +
-          "<div style='display:flex; justify-content:space-between; align-items:center; margin-top:6px;'>" +
-          "<span style='font-size:12px; font-weight:bold;'>" + toEnglishOnly(pdfSheetPages[i].title) + "</span>" +
-          "<button type='button' class='btn btn-red btn-sm no-print' onclick='deleteSinglePdfPage(" + i + ")'>Delete</button>" +
-          "</div></div>";
+          "<div style='display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px;'>" +
+          "<span style='font-size:12px; font-weight:bold;'>" + englishTitle + "</span>" +
+          "<div class='no-print'>" +
+          "<button type='button' class='btn btn-green btn-sm' onclick='moveSinglePdfPageToStock(" + i + ")'>Add to Stock</button> " +
+          "<button type='button' class='btn btn-red btn-sm' onclick='deleteSinglePdfPage(" + i + ")'>Delete</button>" +
+          "</div></div></div>";
       }
       grid.innerHTML = html;
     }
 
-    function addPdfPagesToStock() {
-      if (!pdfSheetPages.length) {
-        setMsg("No PDF pages to add to stock.");
-        return;
-      }
-      for (var i = 0; i < pdfSheetPages.length; i++) {
-        var idx = billRows.length + 1;
-        billRows.push({
-          code: "STK-" + idx,
-          name: toEnglishOnly(pdfSheetPages[i].title),
-          qty: 100,
-          unitRmb: 1.50,
-          img: pdfSheetPages[i].img
-        });
-      }
+    function moveSinglePdfPageToStock(idx) {
+      var pageObj = pdfSheetPages[idx];
+      if (!pageObj) return;
+      var englishTitle = toEnglishOnly(pageObj.title);
+      var codeNum = billRows.length + 1;
+      billRows.push({
+        code: "CN-" + codeNum,
+        name: englishTitle,
+        qty: 1,
+        unitRmb: 0,
+        img: pageObj.img
+      });
+      addedPagesLog.push(englishTitle);
+      pdfSheetPages.splice(idx, 1);
+      renderAddedLog();
       renderTable();
       saveStock();
-      setMsg("PDF pages added to stock in English with RMB & PKR pricing. Edit prices or Download PDF.");
+      setMsg("Moved '" + englishTitle + "' to Stock & record. Hidden from pending PDF pages.");
+    }
+
+    function addAllPdfPagesToStock() {
+      if (!pdfSheetPages.length) {
+        setMsg("No pending PDF pages to add.");
+        return;
+      }
+      var count = pdfSheetPages.length;
+      while (pdfSheetPages.length > 0) {
+        moveSinglePdfPageToStock(0);
+      }
+      setMsg(count + " PDF page(s) moved into Stock & record. Pending list is now clear.");
     }
 
     function renderTable() {
       var rate = parseFloat(document.getElementById("currencyRate").value) || 0;
-      var extraPct = parseFloat(document.getElementById("extraClientPct").value) || 0;
-      var mult = 1 + extraPct / 100;
       var tbody = document.getElementById("rowsBody");
       var html = "";
 
       for (var i = 0; i < billRows.length; i++) {
         var row = billRows[i];
         row.name = toEnglishOnly(row.name);
-        var lineRmb = (Number(row.qty) || 0) * (Number(row.unitRmb) || 0);
+        var unitRmb = Number(row.unitRmb) || 0;
+        var unitPkr = unitRmb * rate;
+        var lineRmb = (Number(row.qty) || 0) * unitRmb;
         var linePkr = lineRmb * rate;
-        var clientPkr = linePkr * mult;
         var safeName = String(row.name || "").replace(/"/g, "&quot;");
 
         html += "<tr>" +
@@ -555,186 +587,4 @@
           "<td><img class='thumb' src='" + row.img + "' alt='" + row.code + "' />" +
           "<div class='no-print'>" +
           "<button type='button' class='btn btn-dark btn-sm' onclick='openRowPic(" + i + ")'>Pic</button> " +
-          "<button type='button' class='btn btn-red btn-sm' onclick='deleteRowPic(" + i + ")'>Del Pic</button>" +
-          "</div></td>" +
-          "<td><input class='cell-input' type='text' value=\"" + safeName + "\" oninput='billRows[" + i + "].name=toEnglishOnly(this.value)' /></td>" +
-          "<td class='pkr-highlight'><strong class='cell-tot-pkr'>" + fmt(linePkr, 2) + " PKR</strong></td>" +
-          "<td class='client-highlight'><strong class='cell-client-pkr'>" + fmt(clientPkr, 2) + " PKR</strong></td>" +
-          "<td><strong class='cell-rate'>" + fmt(rate, 2) + "</strong></td>" +
-          "<td><input class='cell-input' type='number' step='1' value='" + row.qty + "' oninput='billRows[" + i + "].qty=parseFloat(this.value)||0;recalcTotalsOnly();' /></td>" +
-          "<td><input class='cell-input' type='number' step='0.01' value='" + row.unitRmb + "' oninput='billRows[" + i + "].unitRmb=parseFloat(this.value)||0;recalcTotalsOnly();' /></td>" +
-          "<td><strong class='cell-tot-rmb'>" + fmt(lineRmb, 2) + " RMB</strong></td>" +
-          "<td class='no-print'><button type='button' class='btn btn-red btn-sm' onclick='deleteRow(" + i + ")'>Delete</button></td>" +
-          "</tr>";
-      }
-
-      tbody.innerHTML = html;
-      recalcTotalsOnly();
-      renderPdfSheets();
-    }
-
-    function deleteRow(idx) {
-      var removed = billRows[idx] ? billRows[idx].code : "";
-      billRows.splice(idx, 1);
-      renderTable();
-      setMsg("Deleted row: " + removed);
-    }
-
-    function deleteRowPic(idx) {
-      if (!billRows[idx]) return;
-      billRows[idx].img = makeBoxPic(billRows[idx].code);
-      renderTable();
-      setMsg("Picture removed for " + billRows[idx].code + ".");
-    }
-
-    function deleteSinglePdfPage(idx) {
-      pdfSheetPages.splice(idx, 1);
-      renderPdfSheets();
-      setMsg("PDF page deleted.");
-    }
-
-    function deletePdfSheets() {
-      pdfSheetPages = [];
-      renderPdfSheets();
-      setMsg("All PDF pages deleted.");
-    }
-
-    function clearAllBill() {
-      billRows = [];
-      pdfSheetPages = [];
-      localStorage.removeItem(STOCK_STORAGE_KEY);
-      renderTable();
-      setMsg("All cleared. Add new item, picture, or PDF.");
-    }
-
-    function applyNewRate() {
-      var val = parseFloat(document.getElementById("quickAddRate").value);
-      if (!isNaN(val) && val > 0) {
-        document.getElementById("currencyRate").value = val;
-        document.getElementById("quickAddRate").value = "";
-        recalcTotalsOnly();
-        setMsg("Rate changed to " + fmt(val, 2) + " PKR.");
-      }
-    }
-
-    function openRowPic(idx) {
-      activeRowIndex = idx;
-      document.getElementById("rowPicInput").click();
-    }
-
-    function handleRowPicChange(input) {
-      var file = input.files && input.files[0];
-      if (!file || activeRowIndex === null) return;
-      var reader = new FileReader();
-      reader.onload = function (ev) {
-        billRows[activeRowIndex].img = ev.target.result;
-        activeRowIndex = null;
-        renderTable();
-        setMsg("Picture updated.");
-      };
-      reader.readAsDataURL(file);
-      input.value = "";
-    }
-
-    function handleNewItemPic(input) {
-      var file = input.files && input.files[0];
-      if (!file) return;
-      var reader = new FileReader();
-      reader.onload = function (ev) {
-        pendingNewItemPic = ev.target.result;
-        document.getElementById("newItemPicBtn").textContent = "Pic Ready";
-        setMsg("New item picture selected.");
-      };
-      reader.readAsDataURL(file);
-      input.value = "";
-    }
-
-    function addNewItem() {
-      var codeVal = document.getElementById("itemCode").value.trim();
-      var code = toEnglishOnly(codeVal || ("MD-" + (billRows.length + 1)));
-      var nameVal = document.getElementById("itemName").value.trim();
-      var name = toEnglishOnly(nameVal || "Added Item");
-      var qty = parseFloat(document.getElementById("itemQty").value) || 1;
-      var unitRmb = parseFloat(document.getElementById("itemRmb").value) || 0;
-
-      billRows.push({
-        code: code,
-        name: name,
-        qty: qty,
-        unitRmb: unitRmb,
-        img: pendingNewItemPic || makeBoxPic(code)
-      });
-
-      pendingNewItemPic = null;
-      document.getElementById("newItemPicBtn").textContent = "Select Pic";
-      document.getElementById("itemCode").value = "";
-      document.getElementById("itemName").value = "";
-      renderTable();
-      setMsg("Added item in English: " + code + " (" + name + ").");
-    }
-
-    function handlePhotoAdd(input) {
-      var files = input.files;
-      if (!files || !files.length) return;
-      for (var i = 0; i < files.length; i++) {
-        (function (file) {
-          var reader = new FileReader();
-          reader.onload = function (ev) {
-            var idx = billRows.length + 1;
-            var cleanName = toEnglishOnly((file.name || "Photo Item").replace(/\.[^/.]+$/, ""));
-            billRows.push({
-              code: "PIC-" + idx,
-              name: cleanName,
-              qty: 1,
-              unitRmb: 0,
-              img: ev.target.result
-            });
-            renderTable();
-            setMsg("Added picture item in English: " + cleanName);
-          };
-          reader.readAsDataURL(file);
-        })(files[i]);
-      }
-      input.value = "";
-    }
-
-    async function handlePdfAdd(input) {
-      var file = input.files && input.files[0];
-      if (!file) return;
-      var cleanPdfName = toEnglishOnly(file.name.replace(/\.pdf$/i, ""));
-      setMsg("Loading PDF: " + cleanPdfName + " ...");
-
-      try {
-        if (window.pdfjsLib) {
-          var buf = await file.arrayBuffer();
-          var pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-          for (var p = 1; p <= pdf.numPages; p++) {
-            var page = await pdf.getPage(p);
-            var viewport = page.getViewport({ scale: 1.2 });
-            var canvas = document.createElement("canvas");
-            canvas.width = viewport.width;
-            canvas.height = viewport.height;
-            var ctx = canvas.getContext("2d");
-            await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-            var dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-            pdfSheetPages.push({
-              title: cleanPdfName + " - Page " + p,
-              img: dataUrl
-            });
-          }
-          renderPdfSheets();
-          setMsg("PDF loaded (" + pdf.numPages + " page(s)). Click Add to Stock to move into editable stock.");
-        } else {
-          setMsg("PDF selected: " + cleanPdfName);
-        }
-      } catch (err) {
-        setMsg("PDF error: " + err.message);
-      }
-      input.value = "";
-    }
-
-    applyAuthState();
-    renderTable();
-  </script>
-</body>
-</html>
+          "<button type='button' class='btn btn-red btn-sm
