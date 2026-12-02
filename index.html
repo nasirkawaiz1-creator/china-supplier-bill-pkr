@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Owner Bill &amp; PDF — English, Pictures, Pricing &amp; Download</title>
+  <title>Owner PDF to Stock — English, RMB &amp; PKR, Client Price &amp; PDF</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     body {
@@ -14,7 +14,7 @@
       color: #111827;
     }
     .container {
-      max-width: 1180px;
+      max-width: 1220px;
       margin: auto;
       background: #ffffff;
       border-radius: 12px;
@@ -53,7 +53,7 @@
       margin: 14px 0 16px 0;
     }
     .field {
-      min-width: 170px;
+      min-width: 165px;
       flex: 1;
     }
     label {
@@ -93,6 +93,8 @@
     .btn-dark:hover { background: #1f2937; }
     .btn-red { background: #dc2626; }
     .btn-red:hover { background: #b91c1c; }
+    .btn-amber { background: #d97706; }
+    .btn-amber:hover { background: #b45309; }
     .btn-sm {
       padding: 4px 7px;
       font-size: 11px;
@@ -118,6 +120,10 @@
     .pkr-highlight {
       color: #065f46;
       background: #ecfdf5;
+    }
+    .client-highlight {
+      color: #92400e;
+      background: #fffbeb;
     }
     .thumb {
       width: 68px;
@@ -207,7 +213,7 @@
 <body>
   <div id="ownerLockScreen" class="lock-card">
     <h2 style="margin-top:0;">POS / Owner Login</h2>
-    <p style="font-size:13px; color:#4b5563;">Enter owner PIN to open PDF pricing &amp; English sheet.</p>
+    <p style="font-size:13px; color:#4b5563;">Enter owner PIN to open editable stock, pricing &amp; PDF sheet.</p>
     <div style="text-align:left; margin-top:14px;">
       <label for="ownerPinInput">Owner PIN</label>
       <input id="ownerPinInput" type="password" placeholder="Default PIN: 1234" onkeydown="if(event.key==='Enter') unlockOwner();" />
@@ -218,7 +224,7 @@
 
   <div id="ownerAppScreen" class="container" style="display:none;">
     <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; align-items:center;">
-      <h1>Supplier PDF &amp; Pictures — English, Pricing &amp; Download</h1>
+      <h1>Stock &amp; Client PDF — English, Rate, Extra Price &amp; Download</h1>
       <div class="top-actions no-print">
         <button type="button" class="btn btn-dark" onclick="document.getElementById('pdfInput').click()">+ Add PDF</button>
         <input id="pdfInput" type="file" accept="application/pdf,.pdf" style="display:none" onchange="handlePdfAdd(this)" />
@@ -228,13 +234,14 @@
 
         <input id="rowPicInput" type="file" accept="image/*" style="display:none" onchange="handleRowPicChange(this)" />
 
+        <button type="button" class="btn btn-amber" onclick="saveStock()">Save Stock</button>
         <button type="button" class="btn btn-red" onclick="clearAllBill()">Delete All</button>
         <button type="button" class="btn btn-green" onclick="window.print()">Download PDF</button>
         <button type="button" class="btn btn-dark" onclick="lockOwner()">Logout</button>
       </div>
     </div>
 
-    <div id="msgBox" class="msg-box no-print">English output active. Edit pricing, add pictures/PDF, or download PDF.</div>
+    <div id="msgBox" class="msg-box no-print">Editable stock ready in English. Change rate/extra price, click Save Stock, or Download PDF.</div>
 
     <div class="rate-bar no-print">
       <div class="field">
@@ -248,10 +255,15 @@
       <div>
         <button type="button" class="btn" onclick="applyNewRate()">+ Add Rate</button>
       </div>
+      <div class="field">
+        <label for="extraClientPct">Client Extra Price / Markup (%)</label>
+        <input id="extraClientPct" type="number" min="0" max="200" step="0.5" value="15" oninput="recalcTotalsOnly()" />
+      </div>
     </div>
 
     <div class="total-line">
-      <div>Total PKR (First): <span id="grandPkr">0.00</span> PKR</div>
+      <div>Base PKR: <span id="grandPkr">0.00</span> PKR</div>
+      <div>Client Offer PKR (+<span id="extraPctLabel">15.0</span>%): <span id="grandClientPkr">0.00</span> PKR</div>
       <div>Current Rate: <span id="activeRateText">21.50</span></div>
       <div>Total RMB: <span id="grandRmb">0.00</span> RMB</div>
     </div>
@@ -262,7 +274,8 @@
           <th>Code</th>
           <th>Picture</th>
           <th>Item (English)</th>
-          <th>Total (PKR)</th>
+          <th>Base PKR</th>
+          <th>Client Price (PKR)</th>
           <th>Rate</th>
           <th>Qty</th>
           <th>Unit (RMB)</th>
@@ -275,10 +288,16 @@
 
     <div id="pdfSheetSection" class="pdf-sheet-section">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <strong>Attached PDF Pages (English — Included in Download PDF)</strong>
-        <button type="button" class="btn btn-red btn-sm no-print" onclick="deletePdfSheets()">Delete PDF Pages</button>
+        <strong>PDF Pages (English — Included in Download PDF)</strong>
+        <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-green btn-sm" onclick="addPdfPagesToStock()">Add to Stock</button>
+          <button type="button" class="btn btn-red btn-sm" onclick="deletePdfSheets()">Delete PDF Pages</button>
+        </div>
       </div>
       <div id="pdfSheetGrid" class="pdf-sheet-grid"></div>
+      <div class="no-print" style="margin-top:10px;">
+        <button type="button" class="btn btn-green" onclick="addPdfPagesToStock()">Add to Stock (Convert to English &amp; Pricing)</button>
+      </div>
     </div>
 
     <div class="add-box no-print">
@@ -314,6 +333,7 @@
   <script>
     var OWNER_PIN = "1234";
     var AUTH_KEY = "owner_bill_unlocked_v1";
+    var STOCK_STORAGE_KEY = "owner_stock_items_v1";
 
     var ZH_MAP = {
       "玻璃杯": "Glass Cup",
@@ -342,7 +362,6 @@
       Object.keys(ZH_MAP).forEach(function (zh) {
         out = out.split(zh).join(ZH_MAP[zh]);
       });
-      // Replace any remaining CJK characters with English "Product" so no Chinese text stays
       out = out.replace(/[\u4e00-\u9fff\u3400-\u4dbf]+/g, " Product ").replace(/\s+/g, " ").trim();
       return out || "Product Item";
     }
@@ -384,7 +403,7 @@
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
 
-    var billRows = [
+    var DEFAULT_ROWS = [
       { code: "MD-1",  name: "F69-400ML Glass Water Cup",           qty: 700, unitRmb: 1.35, img: makeBoxPic("MD-1") },
       { code: "MD-2",  name: "F69-350ML Glass Water Cup",           qty: 560, unitRmb: 1.50, img: makeBoxPic("MD-2") },
       { code: "MD-3",  name: "F69-380ML Glass Water Cup",           qty: 240, unitRmb: 1.50, img: makeBoxPic("MD-3") },
@@ -403,6 +422,18 @@
       { code: "MD-16", name: "HOME R7-972 Adhesive Hook",           qty: 160, unitRmb: 1.60, img: makeBoxPic("MD-16") }
     ];
 
+    function loadSavedStock() {
+      try {
+        var raw = localStorage.getItem(STOCK_STORAGE_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return DEFAULT_ROWS.slice();
+    }
+
+    var billRows = loadSavedStock();
     var pdfSheetPages = [];
     var pendingNewItemPic = null;
     var activeRowIndex = null;
@@ -418,28 +449,47 @@
       });
     }
 
+    function saveStock() {
+      try {
+        localStorage.setItem(STOCK_STORAGE_KEY, JSON.stringify(billRows));
+        setMsg("Stock saved (" + billRows.length + " items). Ready to Download PDF for client.");
+      } catch (e) {
+        setMsg("Stock updated in sheet (storage full for large images, still ready for Download PDF).");
+      }
+    }
+
     function recalcTotalsOnly() {
       var rate = parseFloat(document.getElementById("currencyRate").value) || 0;
+      var extraPct = parseFloat(document.getElementById("extraClientPct").value) || 0;
+      var mult = 1 + extraPct / 100;
+
       var sumRmb = 0;
       var sumPkr = 0;
+      var sumClientPkr = 0;
       var trs = document.querySelectorAll("#rowsBody tr");
 
       for (var i = 0; i < billRows.length; i++) {
         var row = billRows[i];
         var lineRmb = (Number(row.qty) || 0) * (Number(row.unitRmb) || 0);
         var linePkr = lineRmb * rate;
+        var clientPkr = linePkr * mult;
+
         sumRmb += lineRmb;
         sumPkr += linePkr;
+        sumClientPkr += clientPkr;
 
         var tr = trs[i];
         if (tr) {
           tr.querySelector(".cell-tot-pkr").textContent = fmt(linePkr, 2) + " PKR";
+          tr.querySelector(".cell-client-pkr").textContent = fmt(clientPkr, 2) + " PKR";
           tr.querySelector(".cell-rate").textContent = fmt(rate, 2);
           tr.querySelector(".cell-tot-rmb").textContent = fmt(lineRmb, 2) + " RMB";
         }
       }
 
       document.getElementById("grandPkr").textContent = fmt(sumPkr, 2);
+      document.getElementById("grandClientPkr").textContent = fmt(sumClientPkr, 2);
+      document.getElementById("extraPctLabel").textContent = fmt(extraPct, 1);
       document.getElementById("activeRateText").textContent = fmt(rate, 2);
       document.getElementById("grandRmb").textContent = fmt(sumRmb, 2);
     }
@@ -465,8 +515,30 @@
       grid.innerHTML = html;
     }
 
+    function addPdfPagesToStock() {
+      if (!pdfSheetPages.length) {
+        setMsg("No PDF pages to add to stock.");
+        return;
+      }
+      for (var i = 0; i < pdfSheetPages.length; i++) {
+        var idx = billRows.length + 1;
+        billRows.push({
+          code: "STK-" + idx,
+          name: toEnglishOnly(pdfSheetPages[i].title),
+          qty: 100,
+          unitRmb: 1.50,
+          img: pdfSheetPages[i].img
+        });
+      }
+      renderTable();
+      saveStock();
+      setMsg("PDF pages added to stock in English with RMB & PKR pricing. Edit prices or Download PDF.");
+    }
+
     function renderTable() {
       var rate = parseFloat(document.getElementById("currencyRate").value) || 0;
+      var extraPct = parseFloat(document.getElementById("extraClientPct").value) || 0;
+      var mult = 1 + extraPct / 100;
       var tbody = document.getElementById("rowsBody");
       var html = "";
 
@@ -475,6 +547,7 @@
         row.name = toEnglishOnly(row.name);
         var lineRmb = (Number(row.qty) || 0) * (Number(row.unitRmb) || 0);
         var linePkr = lineRmb * rate;
+        var clientPkr = linePkr * mult;
         var safeName = String(row.name || "").replace(/"/g, "&quot;");
 
         html += "<tr>" +
@@ -486,6 +559,7 @@
           "</div></td>" +
           "<td><input class='cell-input' type='text' value=\"" + safeName + "\" oninput='billRows[" + i + "].name=toEnglishOnly(this.value)' /></td>" +
           "<td class='pkr-highlight'><strong class='cell-tot-pkr'>" + fmt(linePkr, 2) + " PKR</strong></td>" +
+          "<td class='client-highlight'><strong class='cell-client-pkr'>" + fmt(clientPkr, 2) + " PKR</strong></td>" +
           "<td><strong class='cell-rate'>" + fmt(rate, 2) + "</strong></td>" +
           "<td><input class='cell-input' type='number' step='1' value='" + row.qty + "' oninput='billRows[" + i + "].qty=parseFloat(this.value)||0;recalcTotalsOnly();' /></td>" +
           "<td><input class='cell-input' type='number' step='0.01' value='" + row.unitRmb + "' oninput='billRows[" + i + "].unitRmb=parseFloat(this.value)||0;recalcTotalsOnly();' /></td>" +
@@ -528,6 +602,7 @@
     function clearAllBill() {
       billRows = [];
       pdfSheetPages = [];
+      localStorage.removeItem(STOCK_STORAGE_KEY);
       renderTable();
       setMsg("All cleared. Add new item, picture, or PDF.");
     }
@@ -648,7 +723,7 @@
             });
           }
           renderPdfSheets();
-          setMsg("PDF loaded (" + pdf.numPages + " page(s)) in English. Edit pricing or download PDF.");
+          setMsg("PDF loaded (" + pdf.numPages + " page(s)). Click Add to Stock to move into editable stock.");
         } else {
           setMsg("PDF selected: " + cleanPdfName);
         }
