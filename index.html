@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Converted Bill — Item Price (RMB), Rate &amp; Add</title>
+  <title>Converted Supplier Bill — Product Pictures, RMB, Rate &amp; Add</title>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -13,7 +13,7 @@
       color: #111827;
     }
     .container {
-      max-width: 1080px;
+      max-width: 1120px;
       margin: auto;
       background: #ffffff;
       border-radius: 12px;
@@ -21,7 +21,7 @@
       box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
     }
     h1 {
-      margin: 0 0 14px 0;
+      margin: 0;
       font-size: 21px;
     }
     .top-rate-bar {
@@ -33,7 +33,7 @@
       border: 1px solid #bfdbfe;
       padding: 14px;
       border-radius: 10px;
-      margin-bottom: 16px;
+      margin: 14px 0 16px 0;
     }
     .field {
       min-width: 170px;
@@ -58,7 +58,7 @@
       background: #2563eb;
       color: #fff;
       border: none;
-      padding: 10px 15px;
+      padding: 10px 14px;
       border-radius: 8px;
       font-size: 13px;
       font-weight: bold;
@@ -69,6 +69,12 @@
     .btn-green:hover { background: #047857; }
     .btn-dark { background: #374151; }
     .btn-dark:hover { background: #1f2937; }
+    .btn-sm {
+      padding: 5px 8px;
+      font-size: 11px;
+      margin-top: 4px;
+      display: inline-block;
+    }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -86,11 +92,12 @@
       color: #ffffff;
     }
     .thumb {
-      width: 48px;
-      height: 48px;
+      width: 64px;
+      height: 64px;
       object-fit: cover;
       border-radius: 6px;
-      border: 1px solid #d1d5db;
+      border: 1px solid #cbd5e1;
+      display: block;
     }
     .add-box {
       margin-top: 16px;
@@ -125,10 +132,11 @@
 <body>
   <div class="container">
     <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; align-items:center;">
-      <h1>Converted Supplier Bill — Item RMB, Currency Rate &amp; Add</h1>
+      <h1>Converted Supplier Bill — Product Pictures, RMB, Rate &amp; Add</h1>
       <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
         <button id="photoBtn" type="button" class="btn btn-dark">+ Add Picture</button>
-        <input id="photoInput" type="file" accept="image/*" capture="environment" style="display:none" />
+        <input id="photoInput" type="file" accept="image/*" capture="environment" multiple style="display:none" />
+        <input id="rowPicInput" type="file" accept="image/*" style="display:none" />
         <button id="pdfBtn" type="button" class="btn btn-green">Download PDF</button>
       </div>
     </div>
@@ -136,11 +144,11 @@
     <div class="top-rate-bar no-print">
       <div class="field">
         <label for="currencyRate">Currency Rate (1 RMB = PKR)</label>
-        <input id="currencyRate" type="number" step="0.01" value="38.50" />
+        <input id="currencyRate" type="number" step="0.01" value="31.50" />
       </div>
       <div class="field">
         <label for="quickAddRate">Add / Apply New Rate</label>
-        <input id="quickAddRate" type="number" step="0.01" placeholder="Enter rate e.g. 39.20" />
+        <input id="quickAddRate" type="number" step="0.01" placeholder="Enter rate e.g. 38.50" />
       </div>
       <div>
         <button id="applyRateBtn" type="button" class="btn">+ Add Rate</button>
@@ -151,7 +159,7 @@
       <thead>
         <tr>
           <th>Code</th>
-          <th>Pic</th>
+          <th>Product Pic</th>
           <th>Item (English)</th>
           <th>Qty</th>
           <th>Unit (RMB)</th>
@@ -165,12 +173,12 @@
 
     <div class="total-line">
       <div>Total RMB: <span id="grandRmb">0.00</span> RMB</div>
-      <div>Active Rate: <span id="activeRateText">38.50</span></div>
+      <div>Active Rate: <span id="activeRateText">31.50</span></div>
       <div>Total PKR: <span id="grandPkr">0.00</span> PKR</div>
     </div>
 
     <div class="add-box no-print">
-      <strong>+ Add New Item to Bill</strong>
+      <strong>+ Add New Item to Bill (With Product Picture)</strong>
       <div class="add-grid">
         <div>
           <label for="itemCode">Code</label>
@@ -189,6 +197,10 @@
           <input id="itemRmb" type="number" step="0.01" value="2.50" />
         </div>
         <div>
+          <button id="newItemPicBtn" type="button" class="btn btn-dark" style="width:100%;">Select Item Pic</button>
+          <input id="newItemPicInput" type="file" accept="image/*" style="display:none" />
+        </div>
+        <div>
           <button id="addItemBtn" type="button" class="btn btn-green" style="width:100%;">+ Add Item</button>
         </div>
       </div>
@@ -197,9 +209,10 @@
 
   <script>
     function makeThumb(text) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80">
-        <rect width="80" height="80" rx="8" fill="#e5e7eb"/>
-        <text x="40" y="44" font-family="Arial" font-size="11" font-weight="bold" fill="#1f2937" text-anchor="middle">${text}</text>
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90">
+        <rect width="90" height="90" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+        <text x="45" y="42" font-family="Arial" font-size="11" font-weight="bold" fill="#1f2937" text-anchor="middle">${text}</text>
+        <text x="45" y="58" font-family="Arial" font-size="9" fill="#64748b" text-anchor="middle">ADD PIC</text>
       </svg>`;
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
@@ -223,7 +236,8 @@
       { code: "MD-16", name: "HOME R7-972 Adhesive Hook",           qty: 160, unitRmb: 1.60, img: makeThumb("MD-16") }
     ];
 
-    let pendingPic = null;
+    let pendingNewItemPic = null;
+    let activeRowPicIndex = null;
 
     function fmt(n, d = 2) {
       return Number(n || 0).toLocaleString("en-US", {
@@ -240,7 +254,7 @@
       let sumRmb = 0;
       let sumPkr = 0;
 
-      billRows.forEach((row) => {
+      billRows.forEach((row, idx) => {
         const lineRmb = Number(row.qty || 0) * Number(row.unitRmb || 0);
         const linePkr = lineRmb * rate;
         sumRmb += lineRmb;
@@ -249,7 +263,10 @@
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><strong>${row.code}</strong></td>
-          <td><img class="thumb" src="${row.img || makeThumb(row.code)}" alt="${row.code}" /></td>
+          <td>
+            <img class="thumb" src="${row.img || makeThumb(row.code)}" alt="${row.code}" />
+            <button type="button" class="btn btn-dark btn-sm no-print" onclick="pickRowPic(${idx})">Pic</button>
+          </td>
           <td>${row.name}</td>
           <td>${fmt(row.qty, 0)}</td>
           <td>${fmt(row.unitRmb, 2)} RMB</td>
@@ -264,6 +281,40 @@
       document.getElementById("activeRateText").textContent = fmt(rate, 2);
       document.getElementById("grandPkr").textContent = fmt(sumPkr, 2);
     }
+
+    window.pickRowPic = function (idx) {
+      activeRowPicIndex = idx;
+      document.getElementById("rowPicInput").click();
+    };
+
+    document.getElementById("rowPicInput").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || activeRowPicIndex === null) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        billRows[activeRowPicIndex].img = reader.result;
+        activeRowPicIndex = null;
+        renderTable();
+      };
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("newItemPicBtn").addEventListener("click", () => {
+      document.getElementById("newItemPicInput").click();
+    });
+
+    document.getElementById("newItemPicInput").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingNewItemPic = reader.result;
+        document.getElementById("newItemPicBtn").textContent = "Pic Ready ✓";
+      };
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    });
 
     document.getElementById("currencyRate").addEventListener("input", renderTable);
 
@@ -287,9 +338,10 @@
         name,
         qty,
         unitRmb,
-        img: pendingPic || makeThumb(code)
+        img: pendingNewItemPic || makeThumb(code)
       });
-      pendingPic = null;
+      pendingNewItemPic = null;
+      document.getElementById("newItemPicBtn").textContent = "Select Item Pic";
       document.getElementById("itemCode").value = "";
       document.getElementById("itemName").value = "";
       renderTable();
@@ -300,22 +352,22 @@
     });
 
     document.getElementById("photoInput").addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        pendingPic = reader.result;
-        billRows.push({
-          code: `PIC-${billRows.length + 1}`,
-          name: file.name || "Captured Item Photo",
-          qty: 1,
-          unitRmb: 0,
-          img: pendingPic
-        });
-        pendingPic = null;
-        renderTable();
-      };
-      reader.readAsDataURL(file);
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          billRows.push({
+            code: `PIC-${billRows.length + 1}`,
+            name: file.name || "Product Photo",
+            qty: 1,
+            unitRmb: 0,
+            img: reader.result
+          });
+          renderTable();
+        };
+        reader.readAsDataURL(file);
+      });
       e.target.value = "";
     });
 
