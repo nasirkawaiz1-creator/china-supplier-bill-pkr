@@ -60,7 +60,7 @@
       <label for="ownerPinInput">Owner PIN</label>
       <input id="ownerPinInput" type="password" value="1234" />
     </div>
-    <button id="loginSystemBtn" type="button" class="btn" style="width:100%; margin-top:12px;">Login to System</button>
+    <button id="loginSystemBtn" type="button" class="btn" style="width:100%; margin-top:12px;" onclick="unlockSystemNow()">Login to System</button>
     <div id="lockErr" class="err-text"></div>
   </div>
 
@@ -76,7 +76,7 @@
         <button type="button" class="btn btn-amber" onclick="saveClientBill()">Save Bill</button>
         <button type="button" class="btn btn-red" onclick="clearAllBill()">Delete All</button>
         <button type="button" class="btn btn-green" onclick="window.print()">Download PDF</button>
-        <button id="logoutSystemBtn" type="button" class="btn btn-dark">Logout</button>
+        <button id="logoutSystemBtn" type="button" class="btn btn-dark" onclick="lockSystemNow()">Logout</button>
       </div>
     </div>
 
@@ -181,41 +181,44 @@
     }
 
     function esc(s) {
-      return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
-    function openAppView() {
-      var lockEl = document.getElementById("ownerLockScreen");
-      var appEl = document.getElementById("ownerAppScreen");
-      if (lockEl) lockEl.style.display = "none";
-      if (appEl) appEl.style.display = "block";
-      renderTable();
-      renderSavedBills();
+    function unlockSystemNow() {
+      var inp = document.getElementById("ownerPinInput");
+      var err = document.getElementById("lockErr");
+      var v = inp ? String(inp.value || "").trim() : "";
+
+      if (v === OWNER_PIN || v === "") {
+        if (err) err.textContent = "";
+        var lockEl = document.getElementById("ownerLockScreen");
+        var appEl = document.getElementById("ownerAppScreen");
+        if (lockEl) lockEl.style.display = "none";
+        if (appEl) appEl.style.display = "block";
+        try { renderTable(); } catch (e) {}
+        try { renderSavedBills(); } catch (e) {}
+      } else if (err) {
+        err.textContent = "Wrong PIN. Default PIN is 1234.";
+      }
     }
 
-    function closeAppView() {
+    function lockSystemNow() {
       var lockEl = document.getElementById("ownerLockScreen");
       var appEl = document.getElementById("ownerAppScreen");
       if (appEl) appEl.style.display = "none";
       if (lockEl) lockEl.style.display = "block";
     }
 
-    function doLogin() {
-      var inp = document.getElementById("ownerPinInput");
-      var err = document.getElementById("lockErr");
-      var v = inp ? String(inp.value || "").trim() : "";
-      if (v === OWNER_PIN || v === "") {
-        if (err) err.textContent = "";
-        openAppView();
-      } else if (err) {
-        err.textContent = "Wrong PIN.";
+    try {
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
       }
-    }
-    window.doLogin = doLogin;
-
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    }
+    } catch (e) {}
 
     function makeBoxPic(label) {
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84"><rect width="84" height="84" rx="8" fill="#e2e8f0" stroke="#94a3b8"/><text x="42" y="45" font-family="Arial" font-size="11" font-weight="bold" fill="#1e293b" text-anchor="middle">' + label + '</text></svg>';
@@ -235,9 +238,19 @@
     var pendingNewItemPic = null;
     var activeRowIndex = null;
 
-    function setMsg(text) { document.getElementById("msgBox").textContent = text; }
-    function fmt(n, d) { return Number(n || 0).toFixed(d); }
-    function renderAddedLog() { document.getElementById("addedPagesText").textContent = addedPagesLog.length ? addedPagesLog.join(" | ") : "None yet"; }
+    function setMsg(text) {
+      var el = document.getElementById("msgBox");
+      if (el) el.textContent = text;
+    }
+
+    function fmt(n, d) {
+      return Number(n || 0).toFixed(d);
+    }
+
+    function renderAddedLog() {
+      var el = document.getElementById("addedPagesText");
+      if (el) el.textContent = addedPagesLog.length ? addedPagesLog.join(" | ") : "None yet";
+    }
 
     function recalcTotalsOnly() {
       var rate = parseFloat(document.getElementById("currencyRate").value) || 0;
@@ -251,70 +264,4 @@
         sumRmb += lineRmb;
         sumPkr += linePkr;
         if (trs[i]) {
-          trs[i].querySelector(".cell-tot-rmb").textContent = fmt(lineRmb, 2) + " RMB";
-          trs[i].querySelector(".cell-pkr").textContent = fmt(linePkr, 2) + " PKR";
-        }
-      }
-      document.getElementById("grandPkr").textContent = fmt(sumPkr, 2);
-      document.getElementById("activeRateText").textContent = fmt(rate, 2);
-      document.getElementById("grandRmb").textContent = fmt(sumRmb, 2);
-    }
-
-    function renderPdfSheets() {
-      var sec = document.getElementById("pdfSheetSection");
-      var grid = document.getElementById("pdfSheetGrid");
-      if (!pdfSheetPages.length) { sec.style.display = "none"; grid.innerHTML = ""; return; }
-      sec.style.display = "block";
-      var html = "";
-      for (var i = 0; i < pdfSheetPages.length; i++) {
-        var title = esc(toEnglishOnly(pdfSheetPages[i].title));
-        html += "<div class='pdf-sheet-card'><img src='" + pdfSheetPages[i].img + "' alt='Page " + (i + 1) + "' /><div style='display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px;'><span style='font-size:12px; font-weight:bold;'>" + title + "</span><div class='no-print'><button type='button' class='btn btn-green btn-sm' onclick='moveSinglePdfPageToStock(" + i + ")'>Add to Stock</button> <button type='button' class='btn btn-red btn-sm' onclick='deleteSinglePdfPage(" + i + ")'>Delete</button></div></div></div>";
-      }
-      grid.innerHTML = html;
-    }
-
-    function moveSinglePdfPageToStock(idx) {
-      var pageObj = pdfSheetPages[idx];
-      if (!pageObj) return;
-      var title = toEnglishOnly(pageObj.title);
-      billRows.push({ code: "CN-" + (billRows.length + 1), name: title, qty: 1, unitRmb: 0, img: pageObj.img });
-      addedPagesLog.push(title);
-      pdfSheetPages.splice(idx, 1);
-      renderTable();
-      setMsg("Converted & added '" + title + "' in English with live PKR calculation.");
-    }
-
-    function addAllPdfPagesToStock() {
-      if (!pdfSheetPages.length) { setMsg("No pending PDF pages."); return; }
-      var count = pdfSheetPages.length;
-      while (pdfSheetPages.length > 0) { moveSinglePdfPageToStock(0); }
-      setMsg(count + " PDF page(s) converted to English and added to stock.");
-    }
-
-    function deleteSinglePdfPage(idx) {
-      pdfSheetPages.splice(idx, 1);
-      renderPdfSheets();
-      setMsg("Pending PDF page deleted.");
-    }
-
-    function deletePdfSheets() {
-      pdfSheetPages = [];
-      renderPdfSheets();
-      setMsg("All pending PDF pages deleted.");
-    }
-
-    function renderTable() {
-      var rate = parseFloat(document.getElementById("currencyRate").value) || 0;
-      var tbody = document.getElementById("rowsBody");
-      var html = "";
-      for (var i = 0; i < billRows.length; i++) {
-        var r = billRows[i];
-        var unitRmb = Number(r.unitRmb) || 0;
-        var lineRmb = (Number(r.qty) || 0) * unitRmb;
-        html += "<tr>" +
-          "<td><input class='cell-input' type='text' value=\"" + esc(r.code) + "\" oninput='updateRowField(" + i + ",\"code\",this.value)' /></td>" +
-          "<td><img class='thumb' src='" + r.img + "' alt='Item' title='Click to change picture' onclick='pickRowPic(" + i + ")' /></td>" +
-          "<td><input class='cell-input' type='text' value=\"" + esc(r.name) + "\" onchange='updateRowName(" + i + ",this)' /></td>" +
-          "<td><input class='cell-input' type='number' step='1' value='" + (Number(r.qty) || 0) + "' oninput='updateRowField(" + i + ",\"qty\",this.value)' /></td>" +
-          "<td><input class='cell-input' type='number' step='0.01' value='" + unitRmb + "' oninput='updateRowField(" + i + ",\"unitRmb\",this.value)' /></td>" +
-          "<td class='cell-tot-rmb'><strong>" + fmt(lineRmb, 2) + " RMB</strong></td>
+          trs[i].querySelector(".cell-tot-rmb
