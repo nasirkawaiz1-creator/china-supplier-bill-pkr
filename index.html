@@ -32,7 +32,7 @@
     .btn-sm { padding: 4px 7px; font-size: 11px; margin-top: 4px; display: inline-block; }
     .tbl-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
-    #itemsTable { min-width: 1560px; }
+    #itemsTable { min-width: 1580px; }
     th, td { border: 1px solid #e5e7eb; padding: 6px; text-align: left; vertical-align: middle; }
     th { background: #1f2937; color: #ffffff; font-size: 12px; }
     th.landed-col { background: #065f46; }
@@ -50,8 +50,12 @@
     .stock-card-left { display: flex; gap: 10px; align-items: center; }
     .stock-card-thumb { width: 64px; height: 56px; object-fit: contain; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; cursor: pointer; flex-shrink: 0; }
     .stock-card-meta { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #e5e7eb; font-size: 12px; color: #374151; }
-    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(17, 24, 39, 0.55); z-index: 9999; align-items: center; justify-content: center; padding: 16px; }
-    .modal-card { background: #ffffff; border-radius: 12px; padding: 18px; width: 100%; max-width: 480px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(17, 24, 39, 0.65); z-index: 9999; align-items: center; justify-content: center; padding: 16px; }
+    .modal-card { background: #ffffff; border-radius: 12px; padding: 18px; width: 100%; max-width: 480px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); max-height: 92vh; overflow-y: auto; }
+    .crop-modal-card { max-width: 760px; }
+    .crop-stage { position: relative; display: inline-block; max-width: 100%; border: 1px solid #cbd5e1; background: #f8fafc; user-select: none; touch-action: none; }
+    .crop-stage img { display: block; max-width: 100%; max-height: 56vh; }
+    .crop-box { position: absolute; border: 2px solid #2563eb; background: rgba(37, 99, 235, 0.18); box-sizing: border-box; pointer-events: none; }
     .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
     .pending-section { margin-top: 16px; padding: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; display: none; }
     .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 10px; }
@@ -116,7 +120,7 @@
       </div>
     </div>
 
-    <div id="msgBox" class="msg-box no-print">Upload a supplier PDF or picture, or paste supplier text and convert via n8n AI. Review Pending items, click Add to Stock, set Delivery / pc (PKR), and download PDF or PNG.</div>
+    <div id="msgBox" class="msg-box no-print">Upload a supplier PDF or picture, or paste supplier text and convert via n8n AI. Use Crop on any item to cut its individual picture from the bill sheet, set Delivery / pc (PKR), and download PDF or PNG.</div>
 
     <div class="webhook-bar no-print">
       <div style="grid-column: span 2; min-width: 240px;">
@@ -174,7 +178,7 @@
     <div class="view-switcher no-print">
       <span style="font-size:12px; font-weight:bold;">View Mode:</span>
       <button id="btnModeTable" type="button" class="view-btn active" onclick="setDisplayMode('table')">Table View</button>
-      <button id="btnModeStock" type="button" class="view-btn" onclick="setDisplayMode('stock')">STOCK Cards View (with Edit)</button>
+      <button id="btnModeStock" type="button" class="view-btn" onclick="setDisplayMode('stock')">STOCK Cards View (with Edit &amp; Crop)</button>
     </div>
 
     <div id="tableViewWrap" class="tbl-wrap">
@@ -209,7 +213,7 @@
       <div id="stockCardsList" class="stock-cards-list"></div>
     </div>
 
-    <div class="muted no-print" style="margin-top:6px;">Yellow rows could not be checked automatically (numbers did not add up) — compare them with the bill image. Landed / pc = Unit (PKR) + Delivery / pc.</div>
+    <div class="muted no-print" style="margin-top:6px;">Yellow rows could not be checked automatically (numbers did not add up) — compare them with the bill image. Use <strong>Crop</strong> on an item picture to cut a single item image from a bill page. Landed / pc = Unit (PKR) + Delivery / pc.</div>
 
     <div class="panel no-print">
       <strong>Delivery Charges per Item (China to Pakistan)</strong>
@@ -233,7 +237,7 @@
     </div>
 
     <div id="pendingSection" class="pending-section no-print">
-      <strong>Pending — review, then Add to Stock</strong>
+      <strong>Pending — review, crop/edit if needed, then Add to Stock</strong>
       <div id="pendingItemsBox" style="display:none;">
         <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:8px;">
           <span class="muted">Item rows read from the bill:</span>
@@ -241,7 +245,7 @@
           <button type="button" class="btn btn-red btn-sm" onclick="deletePendingItems()">Delete Pending Items</button></span>
         </div>
         <div class="tbl-wrap">
-          <table id="pendingTable" style="min-width:1000px;">
+          <table id="pendingTable" style="min-width:1040px;">
             <thead><tr><th>Code</th><th>Picture</th><th>Item Code</th><th>Item (English)</th><th>Cartons</th><th>Per Ctn</th><th>Qty</th><th>Unit RMB</th><th>Amount RMB</th><th>CBM</th><th>Weight</th><th></th></tr></thead>
             <tbody id="pendingItemsBody"></tbody>
           </table>
@@ -347,6 +351,26 @@
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
         <button type="button" class="btn btn-dark" onclick="closeStockEditModal()">Cancel</button>
         <button type="button" class="btn btn-green" onclick="saveStockModalChanges()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Crop Single Item Picture Modal -->
+  <div id="cropPicModal" class="modal-backdrop no-print" onclick="if(event.target===this){closeCropModal();}">
+    <div class="modal-card crop-modal-card">
+      <h3 style="margin:0 0 6px 0;">Crop Single Item Picture</h3>
+      <div class="muted" style="margin-bottom:8px;">Drag across the single item photo on the sheet below to select only that item's picture, or choose a source page/image.</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+        <label style="margin:0; font-size:12px;">Source:</label>
+        <select id="cropSourceSelect" style="max-width:340px;" onchange="switchCropSource(this.value)"></select>
+      </div>
+      <div id="cropStage" class="crop-stage">
+        <img id="cropSourceImg" src="" alt="Crop source" />
+        <div id="cropBox" class="crop-box" style="display:none;"></div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button type="button" class="btn btn-dark" onclick="closeCropModal()">Cancel</button>
+        <button type="button" class="btn btn-green" onclick="applyCroppedItemPic()">Save Cropped Item Pic</button>
       </div>
     </div>
   </div>
@@ -486,6 +510,9 @@
     var pendingNewItemPic = null;
     var activeRowIndex = null;
     var editingStockIndex = null;
+    var cropTarget = null;
+    var cropDragState = null;
+    var cropRectPx = null;
     var displayMode = "table";
     var currentBillId = null;
 
@@ -529,7 +556,10 @@
           "<div style='font-size:11px; color:#6b7280; margin-top:2px;'>Code: " + esc(r.code) + (r.itemCode ? " • Item Code: " + esc(r.itemCode) : "") + "</div>" +
           "</div>" +
           "</div>" +
+          "<div style='display:flex; gap:4px; flex-wrap:wrap;'>" +
+          "<button type='button' class='view-btn' onclick='openCropModal(\"stock\"," + i + ")'>Crop</button>" +
           "<button type='button' class='view-btn' onclick='openStockEditModal(" + i + ")'>Edit</button>" +
+          "</div>" +
           "</div>" +
           "<div class='stock-card-meta'>" +
           "<span><strong>Qty:</strong> " + v.qty + (r.cartons ? " (" + r.cartons + " ctn)" : "") + "</span>" +
@@ -594,6 +624,127 @@
       var s = computeSums(billRows, getRate());
       setMsg(s.items + " stock item(s) confirmed — Goods: " + fmtMoney(s.amountRmb) + " RMB (" + fmtMoney(s.totalPkr) + " PKR), Landed Total: " + fmtMoney(s.landedTotal) + " PKR.");
     }
+
+    /* ---------- SINGLE ITEM PICTURE CROPPER ---------- */
+    function collectCropSources(item) {
+      var list = [];
+      if (item && item.pageRefImg) list.push({ label: "Source Bill Page (" + (item.code || "Item") + ")", src: item.pageRefImg });
+      billImages.forEach(function (b, idx) { list.push({ label: "Bill Page " + (idx + 1) + ": " + toEnglishOnly(b.title), src: b.img }); });
+      pdfSheetPages.forEach(function (p, idx) { list.push({ label: "Pending Sheet " + (idx + 1) + ": " + toEnglishOnly(p.title), src: p.img }); });
+      if (item && item.img && !list.some(function (x) { return x.src === item.img; })) {
+        list.push({ label: "Current Item Picture", src: item.img });
+      }
+      return list;
+    }
+
+    function openCropModal(listType, index) {
+      var item = listType === "pending" ? pendingItems[index] : billRows[index];
+      if (!item) return;
+      var sources = collectCropSources(item);
+      if (!sources.length) { setMsg("No bill page or picture available to crop from. Upload a PDF or picture first."); return; }
+      cropTarget = { listType: listType, index: index };
+      cropRectPx = null;
+      var sel = document.getElementById("cropSourceSelect");
+      sel.innerHTML = sources.map(function (s, i) { return "<option value='" + i + "'>" + esc(s.label) + "</option>"; }).join("");
+      sel.dataset.sources = JSON.stringify(sources);
+      document.getElementById("cropBox").style.display = "none";
+      document.getElementById("cropSourceImg").src = sources[0].src;
+      document.getElementById("cropPicModal").style.display = "flex";
+    }
+
+    function switchCropSource(idxStr) {
+      var sel = document.getElementById("cropSourceSelect");
+      var sources = JSON.parse(sel.dataset.sources || "[]");
+      var chosen = sources[parseInt(idxStr, 10) || 0];
+      if (!chosen) return;
+      cropRectPx = null;
+      document.getElementById("cropBox").style.display = "none";
+      document.getElementById("cropSourceImg").src = chosen.src;
+    }
+
+    function closeCropModal() {
+      cropTarget = null;
+      cropDragState = null;
+      document.getElementById("cropPicModal").style.display = "none";
+    }
+
+    function applyCroppedItemPic() {
+      if (!cropTarget || !cropRectPx || cropRectPx.w < 6 || cropRectPx.h < 6) {
+        setMsg("Drag across the item area on the image first to select the crop box.");
+        return;
+      }
+      var imgEl = document.getElementById("cropSourceImg");
+      var rect = imgEl.getBoundingClientRect();
+      if (!rect.width || !rect.height || !imgEl.naturalWidth || !imgEl.naturalHeight) return;
+      var scaleX = imgEl.naturalWidth / rect.width;
+      var scaleY = imgEl.naturalHeight / rect.height;
+      var sx = Math.max(0, Math.round(cropRectPx.x * scaleX));
+      var sy = Math.max(0, Math.round(cropRectPx.y * scaleY));
+      var sw = Math.min(imgEl.naturalWidth - sx, Math.round(cropRectPx.w * scaleX));
+      var sh = Math.min(imgEl.naturalHeight - sy, Math.round(cropRectPx.h * scaleY));
+      var k = Math.min(1, 320 / Math.max(sw, sh));
+      var c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(sw * k));
+      c.height = Math.max(1, Math.round(sh * k));
+      var cx = c.getContext("2d");
+      cx.fillStyle = "#ffffff";
+      cx.fillRect(0, 0, c.width, c.height);
+      cx.drawImage(imgEl, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      var croppedUrl = c.toDataURL("image/jpeg", 0.85);
+
+      var targetItem = cropTarget.listType === "pending" ? pendingItems[cropTarget.index] : billRows[cropTarget.index];
+      if (targetItem) {
+        targetItem.img = croppedUrl;
+        setMsg("Saved cropped single-item picture for '" + targetItem.code + " " + targetItem.name + "'.");
+      }
+      closeCropModal();
+      renderTable();
+    }
+
+    (function initCropPointerEvents() {
+      var stage = document.getElementById("cropStage");
+      var box = document.getElementById("cropBox");
+      var imgEl = document.getElementById("cropSourceImg");
+      if (!stage || !box || !imgEl) return;
+
+      function posInImg(clientX, clientY) {
+        var r = imgEl.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(r.width, clientX - r.left)),
+          y: Math.max(0, Math.min(r.height, clientY - r.top))
+        };
+      }
+
+      stage.addEventListener("pointerdown", function (e) {
+        var p = posInImg(e.clientX, e.clientY);
+        cropDragState = { startX: p.x, startY: p.y };
+        cropRectPx = { x: p.x, y: p.y, w: 0, h: 0 };
+        box.style.left = p.x + "px";
+        box.style.top = p.y + "px";
+        box.style.width = "0px";
+        box.style.height = "0px";
+        box.style.display = "block";
+        stage.setPointerCapture(e.pointerId);
+      });
+
+      stage.addEventListener("pointermove", function (e) {
+        if (!cropDragState) return;
+        var p = posInImg(e.clientX, e.clientY);
+        var x = Math.min(cropDragState.startX, p.x);
+        var y = Math.min(cropDragState.startY, p.y);
+        var w = Math.abs(p.x - cropDragState.startX);
+        var h = Math.abs(p.y - cropDragState.startY);
+        cropRectPx = { x: x, y: y, w: w, h: h };
+        box.style.left = x + "px";
+        box.style.top = y + "px";
+        box.style.width = w + "px";
+        box.style.height = h + "px";
+      });
+
+      stage.addEventListener("pointerup", function () {
+        cropDragState = null;
+      });
+    })();
 
     /* ---------- STORAGE & WEBHOOK SYNC ---------- */
     function loadBills() {
@@ -729,4 +880,914 @@
       }
     }
 
-    /* ---------- IMAGE HELP
+    /* ---------- IMAGE HELPERS ---------- */
+    function readFileAsDataURL(file) {
+      return new Promise(function (resolve, reject) {
+        var fr = new FileReader();
+        fr.onload = function () { resolve(fr.result); };
+        fr.onerror = function () { reject(new Error("Read failed")); };
+        fr.readAsDataURL(file);
+      });
+    }
+    function compressDataUrl(url, maxSide, quality) {
+      return new Promise(function (resolve) {
+        var im = new Image();
+        im.onload = function () {
+          var s = Math.min(1, maxSide / Math.max(im.width, im.height));
+          var c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(im.width * s)); c.height = Math.max(1, Math.round(im.height * s));
+          var cx = c.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
+          cx.drawImage(im, 0, 0, c.width, c.height);
+          resolve(c.toDataURL("image/jpeg", quality));
+        };
+        im.onerror = function () { resolve(url); };
+        im.src = url;
+      });
+    }
+    function fileToSmallPic(file) { return readFileAsDataURL(file).then(function (u) { return compressDataUrl(u, 900, 0.7); }); }
+    function canvasToBillImage(canvas) {
+      var k = Math.min(1, 1100 / canvas.width);
+      var c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(canvas.width * k)); c.height = Math.max(1, Math.round(canvas.height * k));
+      c.getContext("2d").drawImage(canvas, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", 0.6);
+    }
+    function rasterize(url) {
+      return new Promise(function (resolve) {
+        var im = new Image();
+        im.onload = function () {
+          var s = Math.min(1, 320 / Math.max(im.width || 84, im.height || 84));
+          var c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round((im.width || 84) * s)); c.height = Math.max(1, Math.round((im.height || 84) * s));
+          var cx = c.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
+          cx.drawImage(im, 0, 0, c.width, c.height);
+          resolve({ data: c.toDataURL("image/jpeg", 0.8), w: c.width, h: c.height });
+        };
+        im.onerror = function () { resolve(null); };
+        im.src = url;
+      });
+    }
+    function downloadDataUrl(url, fileName) {
+      var a = document.createElement("a");
+      a.href = url; a.download = fileName;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+
+    /* ---------- CALCULATIONS ---------- */
+    function lineValues(row, rate) {
+      var unitRmb = Number(row.unitRmb) || 0, qty = Number(row.qty) || 0, deliv = Number(row.deliveryPkrPerPc) || 0;
+      var unitPkr = unitRmb * rate, landedUnit = unitPkr + deliv;
+      return {
+        qty: qty, unitRmb: unitRmb, amountRmb: qty * unitRmb, unitPkr: unitPkr, totalPkr: qty * unitPkr,
+        deliv: deliv, delivTotal: qty * deliv, landedUnit: landedUnit, landedTotal: qty * landedUnit
+      };
+    }
+    function computeSums(rows, rate) {
+      var s = { items: rows.length, qty: 0, cartons: 0, amountRmb: 0, totalPkr: 0, delivTotal: 0, landedTotal: 0, cbm: 0, weight: 0 };
+      rows.forEach(function (r) {
+        var v = lineValues(r, rate);
+        s.qty += v.qty; s.amountRmb += v.amountRmb; s.totalPkr += v.totalPkr; s.delivTotal += v.delivTotal; s.landedTotal += v.landedTotal;
+        s.cartons += Number(r.cartons) || 0; s.cbm += Number(r.cbm) || 0; s.weight += Number(r.weightKg) || 0;
+      });
+      return s;
+    }
+
+    function recalcTotalsOnly() {
+      var rate = getRate(), trs = document.querySelectorAll("#rowsBody tr");
+      for (var i = 0; i < billRows.length; i++) {
+        var v = lineValues(billRows[i], rate);
+        if (trs[i] && trs[i].querySelector(".c-amt")) {
+          trs[i].querySelector(".c-amt").textContent = fmtMoney(v.amountRmb) + " RMB";
+          trs[i].querySelector(".c-unit-pkr").textContent = fmtMoney(v.unitPkr);
+          trs[i].querySelector(".c-tot-pkr").textContent = fmtMoney(v.totalPkr);
+          trs[i].querySelector(".c-landed-unit").textContent = fmtMoney(v.landedUnit);
+          trs[i].querySelector(".c-landed-tot").textContent = fmtMoney(v.landedTotal);
+        }
+      }
+      var s = computeSums(billRows, rate);
+      document.getElementById("grandRmb").textContent = fmtMoney(s.amountRmb) + " RMB";
+      document.getElementById("grandPkr").textContent = fmtMoney(s.totalPkr) + " PKR";
+      document.getElementById("grandDeliv").textContent = fmtMoney(s.delivTotal);
+      document.getElementById("grandLanded").textContent = fmtMoney(s.landedTotal);
+      document.getElementById("activeRateText").textContent = fmt(rate, 2);
+      document.getElementById("grandItems").textContent = s.items;
+      document.getElementById("grandPieces").textContent = s.qty.toLocaleString("en-US");
+      document.getElementById("grandCartons").textContent = s.cartons.toLocaleString("en-US");
+      document.getElementById("grandCbm").textContent = s.cbm.toFixed(3);
+      document.getElementById("grandWeight").textContent = s.weight.toFixed(2);
+      renderPrintHeader();
+      if (displayMode === "stock") renderStockCards();
+    }
+
+    function renderPrintHeader() {
+      var name = document.getElementById("billName").value.trim() || "Supplier Bill";
+      var vendor = document.getElementById("billVendor").value.trim();
+      var date = document.getElementById("billDate").value || todayStr();
+      document.getElementById("printHeader").innerHTML =
+        "<div style='font-size:16px; font-weight:bold;'>" + esc(name) + "</div>" +
+        "<div style='font-size:11px; margin-top:3px;'>" + (vendor ? "Supplier: " + esc(vendor) + " &nbsp;|&nbsp; " : "") +
+        "Date: " + esc(date) + " &nbsp;|&nbsp; Rate: 1 RMB = " + fmt(getRate(), 2) + " PKR</div>";
+      var tbl = document.getElementById("itemsTable");
+      if (tbl) tbl.className = document.getElementById("showLanded").checked ? "" : "hide-landed-print";
+    }
+
+    /* ---------- STOCK TABLE ---------- */
+    function renderTable() {
+      var rate = getRate(), html = "";
+      for (var i = 0; i < billRows.length; i++) {
+        var r = billRows[i], v = lineValues(r, rate);
+        html += "<tr class='" + (r.flag ? "row-flag" : "") + "'" + (r.flag ? " title='Numbers could not be verified - please check this row'" : "") + ">" +
+          "<td><input class='cell-input' type='text' value=\"" + esc(r.code) + "\" oninput='updateRowField(" + i + ",\"code\",this.value)' /></td>" +
+          "<td><img class='thumb' src='" + r.img + "' alt='Item' title='Click to upload picture' onclick='pickRowPic(" + i + ")' /><button type='button' class='btn btn-dark btn-sm' onclick='openCropModal(\"stock\"," + i + ")'>Crop</button></td>" +
+          "<td><input class='cell-input' style='min-width:90px' type='text' value=\"" + esc(r.itemCode) + "\" oninput='updateRowField(" + i + ",\"itemCode\",this.value)' /></td>" +
+          "<td><input class='cell-input' style='min-width:160px' type='text' value=\"" + esc(r.name) + "\" onchange='updateRowName(" + i + ",this)' /></td>" +
+          "<td><input class='cell-input' type='number' step='1' value='" + numAttr(r.cartons) + "' oninput='updateRowField(" + i + ",\"cartons\",this.value)' /></td>" +
+          "<td><input class='cell-input' type='number' step='1' value='" + numAttr(r.perCarton) + "' oninput='updateRowField(" + i + ",\"perCarton\",this.value)' /></td>" +
+          "<td><input class='cell-input in-qty' type='number' step='1' value='" + (Number(r.qty) || 0) + "' oninput='updateRowField(" + i + ",\"qty\",this.value)' /></td>" +
+          "<td><input class='cell-input' type='number' step='0.01' value='" + v.unitRmb + "' oninput='updateRowField(" + i + ",\"unitRmb\",this.value)' /></td>" +
+          "<td class='rmb-cell c-amt'>" + fmtMoney(v.amountRmb) + " RMB</td>" +
+          "<td><input class='cell-input' type='number' step='0.001' value='" + numAttr(r.cbm) + "' oninput='updateRowField(" + i + ",\"cbm\",this.value)' /></td>" +
+          "<td><input class='cell-input' type='number' step='0.01' value='" + numAttr(r.weightKg) + "' oninput='updateRowField(" + i + ",\"weightKg\",this.value)' /></td>" +
+          "<td class='pkr-highlight c-unit-pkr'>" + fmtMoney(v.unitPkr) + "</td>" +
+          "<td class='pkr-highlight c-tot-pkr'>" + fmtMoney(v.totalPkr) + "</td>" +
+          "<td class='landed-col'><input class='cell-input' type='number' step='0.01' value='" + (v.deliv || "") + "' placeholder='0' oninput='updateRowField(" + i + ",\"deliveryPkrPerPc\",this.value)' /></td>" +
+          "<td class='landed-col landed-cell c-landed-unit'>" + fmtMoney(v.landedUnit) + "</td>" +
+          "<td class='landed-col landed-cell c-landed-tot'>" + fmtMoney(v.landedTotal) + "</td>" +
+          "<td class='no-print'><button type='button' class='btn btn-red btn-sm' onclick='deleteRow(" + i + ")'>Delete</button></td></tr>";
+      }
+      document.getElementById("rowsBody").innerHTML = html || "<tr><td colspan='17' class='muted'>No items yet. Add a PDF, a picture, or a new item.</td></tr>";
+      renderAddedLog(); renderPending(); renderBillImages();
+      recalcTotalsOnly();
+    }
+
+    function updateRowField(i, field, val) {
+      var r = billRows[i];
+      if (!r) return;
+      if (field === "code" || field === "itemCode") { r[field] = val; return; }
+      var n = (val === "" ? null : parseFloat(val));
+      if (field === "cartons" || field === "perCarton") {
+        r[field] = (n === null || isNaN(n)) ? null : n;
+        if (r.cartons > 0 && r.perCarton > 0) {
+          r.qty = Math.round(r.cartons * r.perCarton);
+          var tr = document.querySelectorAll("#rowsBody tr")[i];
+          if (tr) tr.querySelector(".in-qty").value = r.qty;
+        }
+      } else if (field === "cbm" || field === "weightKg") {
+        r[field] = (n === null || isNaN(n)) ? null : n;
+      } else {
+        r[field] = (n === null || isNaN(n)) ? 0 : n;
+      }
+      recalcTotalsOnly();
+    }
+    function updateRowName(i, el) {
+      if (!billRows[i]) return;
+      var eng = toEnglishOnly(el.value);
+      billRows[i].name = eng; delete billRows[i].nameZh; el.value = eng;
+      if (displayMode === "stock") renderStockCards();
+    }
+    function deleteRow(i) { billRows.splice(i, 1); renderTable(); setMsg("Item deleted."); }
+    function clearAllBill() {
+      if (!confirm("Delete all stock items, pending items and bill images from the current bill? (Saved bills are not affected.)")) return;
+      billRows = []; pendingItems = []; pdfSheetPages = []; billImages = []; addedPagesLog = [];
+      renderTable(); setMsg("Current bill cleared.");
+    }
+    function applyNewRate() {
+      var v = parseFloat(document.getElementById("quickAddRate").value);
+      if (!(v > 0)) { setMsg("Enter a valid RMB rate first."); return; }
+      document.getElementById("currencyRate").value = v.toFixed(2);
+      document.getElementById("quickAddRate").value = "";
+      renderTable();
+      setMsg("RMB rate updated: 1 RMB = " + v.toFixed(2) + " PKR. All PKR and landed prices recalculated.");
+    }
+
+    /* ---------- DELIVERY CHARGES ---------- */
+    function distributeDelivery() {
+      var total = parseFloat(document.getElementById("deliveryTotal").value);
+      var basis = document.getElementById("deliveryBasis").value;
+      if (!(total > 0)) { setMsg("Enter the total delivery charges (PKR) first."); return; }
+      if (!billRows.length) { setMsg("No items to share the delivery charges across."); return; }
+      var rate = getRate();
+      var weights = billRows.map(function (r) {
+        if (basis === "cbm") return Number(r.cbm) || 0;
+        if (basis === "weight") return Number(r.weightKg) || 0;
+        if (basis === "qty") return Number(r.qty) || 0;
+        return (Number(r.qty) || 0) * (Number(r.unitRmb) || 0);
+      });
+      var sum = weights.reduce(function (a, b) { return a + b; }, 0);
+      if (!(sum > 0)) {
+        var label = { cbm: "CBM", weight: "Weight", qty: "Quantity", value: "Value" }[basis];
+        setMsg(label + " is empty on every item, so the delivery cannot be shared by it. Fill it in or pick another basis.");
+        return;
+      }
+      billRows.forEach(function (r, i) {
+        var qty = Number(r.qty) || 0;
+        r.deliveryPkrPerPc = qty > 0 ? Math.round((total * weights[i] / sum / qty) * 10000) / 10000 : 0;
+      });
+      renderTable();
+      var s = computeSums(billRows, rate);
+      setMsg("Delivery of " + fmtMoney(total) + " PKR shared by " + basis + ". Delivery total now " + fmtMoney(s.delivTotal) + " PKR.");
+    }
+    function clearDelivery() {
+      billRows.forEach(function (r) { r.deliveryPkrPerPc = 0; });
+      renderTable(); setMsg("Delivery charges cleared.");
+    }
+
+    /* ---------- PENDING (review before Add to Stock) ---------- */
+    function renderPending() {
+      var sec = document.getElementById("pendingSection");
+      var itemsBox = document.getElementById("pendingItemsBox"), pagesBox = document.getElementById("pendingPagesBox");
+      sec.style.display = (pendingItems.length || pdfSheetPages.length) ? "block" : "none";
+      itemsBox.style.display = pendingItems.length ? "block" : "none";
+      pagesBox.style.display = pdfSheetPages.length ? "block" : "none";
+      var h = "";
+      pendingItems.forEach(function (r, i) {
+        var amt = (Number(r.qty) || 0) * (Number(r.unitRmb) || 0);
+        h += "<tr class='" + (r.flag ? "row-flag" : "") + "'><td>" + esc(r.code) + "</td><td><img class='thumb' src='" + r.img + "' alt='' /><button type='button' class='btn btn-dark btn-sm' onclick='openCropModal(\"pending\"," + i + ")'>Crop</button></td><td>" + esc(r.itemCode) + "</td><td>" + esc(r.name) + "</td><td>" +
+          (r.cartons || "-") + "</td><td>" + (r.perCarton || "-") + "</td><td>" + (Number(r.qty) || 0) + "</td><td>" + fmtUnit(r.unitRmb) + "</td><td>" + fmtMoney(amt) + "</td><td>" +
+          (r.cbm == null ? "-" : r.cbm) + "</td><td>" + (r.weightKg == null ? "-" : r.weightKg) + "</td><td style='white-space:nowrap'><button type='button' class='btn btn-green btn-sm' onclick='moveItemToStock(" + i + ")'>Add to Stock</button> <button type='button' class='btn btn-red btn-sm' onclick='deletePendingItem(" + i + ")'>Delete</button></td></tr>";
+      });
+      document.getElementById("pendingItemsBody").innerHTML = h;
+      var g = "";
+      pdfSheetPages.forEach(function (p, i) {
+        g += "<div class='card'><img src='" + p.img + "' alt='Page " + (i + 1) + "' /><div style='display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px;'><span style='font-size:12px; font-weight:bold;'>" + esc(toEnglishOnly(p.title)) + "</span><div><button type='button' class='btn btn-green btn-sm' onclick='moveSinglePdfPageToStock(" + i + ")'>Add to Stock</button> <button type='button' class='btn btn-red btn-sm' onclick='deleteSinglePdfPage(" + i + ")'>Delete</button></div></div></div>";
+      });
+      document.getElementById("pdfSheetGrid").innerHTML = g;
+    }
+
+    function moveItemToStock(idx) {
+      var it = pendingItems[idx];
+      if (!it) return;
+      billRows.push(it);
+      addedPagesLog.push(it.code + " " + it.name);
+      pendingItems.splice(idx, 1);
+      renderTable();
+      setMsg("Added '" + it.code + " " + it.name + "' to stock.");
+    }
+    function addAllItemsToStock() {
+      if (!pendingItems.length) { setMsg("No pending items."); return; }
+      var n = pendingItems.length;
+      while (pendingItems.length) { moveItemToStock(0); }
+      setMsg(n + " item(s) added to stock. Fill Delivery / pc or use 'Share Across Items' to see landed cost.");
+    }
+    function deletePendingItem(idx) { pendingItems.splice(idx, 1); renderPending(); setMsg("Pending item deleted."); }
+    function deletePendingItems() { pendingItems = []; renderPending(); setMsg("All pending items deleted."); }
+
+    function moveSinglePdfPageToStock(idx) {
+      var p = pdfSheetPages[idx];
+      if (!p) return;
+      var title = toEnglishOnly(p.title);
+      billRows.push(makeItem("CN-" + (billRows.length + 1), title, 1, 0, p.img, p.source || "pdf", { pageRefImg: p.img }));
+      addedPagesLog.push(title);
+      pdfSheetPages.splice(idx, 1);
+      renderTable();
+      setMsg("Moved '" + title + "' to Stock. Use Crop to cut a single item picture or enter item details.");
+    }
+    function addAllPdfPagesToStock() {
+      if (!pdfSheetPages.length) { setMsg("No pending pages or pictures."); return; }
+      var n = pdfSheetPages.length;
+      while (pdfSheetPages.length) { moveSinglePdfPageToStock(0); }
+      setMsg(n + " page(s)/picture(s) moved to stock.");
+    }
+    function deleteSinglePdfPage(idx) { pdfSheetPages.splice(idx, 1); renderPending(); setMsg("Pending page deleted."); }
+    function deletePdfSheets() { pdfSheetPages = []; renderPending(); setMsg("All pending pages deleted."); }
+
+    /* ---------- SAVED BILL IMAGES ---------- */
+    function renderBillImages() {
+      var g = "";
+      billImages.forEach(function (b, i) {
+        g += "<div class='card'><img src='" + b.img + "' alt='Bill image' /><div style='display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px;'><span style='font-size:12px; font-weight:bold;'>" + esc(toEnglishOnly(b.title)) + "</span><div><button type='button' class='btn btn-green btn-sm' onclick='downloadBillImage(" + i + ")'>Download</button> <button type='button' class='btn btn-red btn-sm' onclick='deleteBillImage(" + i + ")'>Delete</button></div></div></div>";
+      });
+      document.getElementById("billImagesGrid").innerHTML = g;
+      document.getElementById("billImagesEmpty").style.display = billImages.length ? "none" : "block";
+    }
+    function downloadBillImage(i) {
+      var b = billImages[i];
+      if (b) downloadDataUrl(b.img, safeFile(toEnglishOnly(b.title)) + ".jpg");
+    }
+    function deleteBillImage(i) {
+      if (!confirm("Remove this bill image from the current bill?")) return;
+      billImages.splice(i, 1); renderBillImages(); setMsg("Bill image removed.");
+    }
+
+    /* ---------- PICTURES ---------- */
+    function pickRowPic(i) { activeRowIndex = i; document.getElementById("rowPicInput").click(); }
+    function handleRowPicChange(inp) {
+      var f = inp.files && inp.files[0];
+      if (!f || activeRowIndex === null) return;
+      fileToSmallPic(f).then(function (url) {
+        billRows[activeRowIndex].img = url; activeRowIndex = null; inp.value = "";
+        renderTable(); setMsg("Picture updated.");
+      });
+    }
+    function handleNewItemPic(inp) {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      fileToSmallPic(f).then(function (url) { pendingNewItemPic = url; document.getElementById("newItemPicBtn").textContent = "Pic Selected ✓"; });
+    }
+    function handlePhotoAdd(inp) {
+      var files = Array.prototype.slice.call(inp.files || []);
+      if (!files.length) return;
+      Promise.all(files.map(fileToSmallPic)).then(function (urls) {
+        urls.forEach(function (u, k) {
+          var title = files[k].name.replace(/\.[^.]+$/, "");
+          pdfSheetPages.push({ title: title, img: u, source: "photo" });
+          billImages.push({ id: uid(), title: title, img: u });
+        });
+        inp.value = "";
+        renderTable();
+        setMsg(urls.length + " picture(s) loaded. Click 'Add to Stock' to move them into stock or use Crop to cut a single item picture.");
+      });
+    }
+
+    /* =====================================================================
+       PDF PARSER: extracts text lines for n8n + row items/pictures for Stock
+       ===================================================================== */
+    var NUM_RE = /^[¥￥]?\d+(?:,\d{3})*(?:\.\d+)?$/;
+    var UNIT_WORDS = /^(pcs|pc|ctn|ctns|carton|cartons|rmb|cny|yuan|cbm|kg|kgs|个|箱|件|套|只|¥|￥)$/i;
+    var SUMMARY_LINE_RE = /^(总计|合计|小计|grand\s*total|sub\s*total|total)\b/i;
+    function tokNum(s) { return parseFloat(String(s).replace(/[¥￥,]/g, "")); }
+    function median(a) {
+      if (!a.length) return 0;
+      var s = a.slice().sort(function (x, y) { return x - y; }), m = Math.floor(s.length / 2);
+      return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+    }
+    function qtyOk(c, p, q) { return Math.abs(c * p - q) <= 0.5; }
+    function totOk(q, u, t) { return q > 0 && u > 0 && Math.abs(q * u - t) <= Math.max(0.06, Math.abs(t) * 0.01); }
+
+    function solveNumbers(nums) {
+      var n = nums.length, a, b, c, d, e;
+      for (a = 0; a < n; a++) for (b = a + 1; b < n; b++) for (c = b + 1; c < n; c++) for (d = c + 1; d < n; d++) for (e = d + 1; e < n; e++) {
+        if (qtyOk(nums[a].v, nums[b].v, nums[c].v) && totOk(nums[c].v, nums[d].v, nums[e].v))
+          return { cartons: nums[a].v, perCarton: nums[b].v, qty: nums[c].v, unit: nums[d].v, total: nums[e].v, used: [nums[a], nums[b], nums[c], nums[d], nums[e]], last: nums[e] };
+      }
+      for (a = 0; a < n; a++) for (b = a + 1; b < n; b++) for (c = b + 1; c < n; c++) {
+        if (totOk(nums[a].v, nums[b].v, nums[c].v))
+          return { cartons: null, perCarton: null, qty: nums[a].v, unit: nums[b].v, total: nums[c].v, used: [nums[a], nums[b], nums[c]], last: nums[c] };
+      }
+      return null;
+    }
+
+    function mulM(a, b) {
+      return [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
+    }
+
+    async function getImageBoxes(page, vp) {
+      var OPS = pdfjsLib.OPS, ol = await page.getOperatorList(), boxes = [];
+      var ctm = [1, 0, 0, 1, 0, 0], stack = [];
+      for (var i = 0; i < ol.fnArray.length; i++) {
+        var fn = ol.fnArray[i], args = ol.argsArray[i];
+        if (fn === OPS.save) stack.push(ctm.slice());
+        else if (fn === OPS.restore) { if (stack.length) ctm = stack.pop(); }
+        else if (fn === OPS.transform) ctm = mulM(ctm, args);
+        else if (fn === OPS.paintFormXObjectBegin) { stack.push(ctm.slice()); if (args && args[0]) ctm = mulM(ctm, args[0]); }
+        else if (fn === OPS.paintFormXObjectEnd) { if (stack.length) ctm = stack.pop(); }
+        else if (fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject || fn === OPS.paintJpegXObject) {
+          var m = mulM(vp.transform, ctm), xs = [], ys = [];
+          [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (p) { xs.push(m[0] * p[0] + m[2] * p[1] + m[4]); ys.push(m[1] * p[0] + m[3] * p[1] + m[5]); });
+          var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+          boxes.push({ x0: x0, y0: y0, x1: x1, y1: y1, w: x1 - x0, h: y1 - y0, cy: (y0 + y1) / 2 });
+        }
+      }
+      var pageArea = vp.width * vp.height;
+      return boxes.filter(function (b) { return b.w >= 12 && b.h >= 12 && b.w * b.h < pageArea * 0.5; });
+    }
+
+    function assignColumns(toks) {
+      var spans = toks.map(function (t) { return { a: t.ix0, b: Math.max(t.ix1, t.ix0 + 1) }; }).sort(function (p, q) { return p.a - q.a; });
+      var merged = [];
+      spans.forEach(function (sp) {
+        var last = merged[merged.length - 1];
+        if (last && sp.a <= last.b) last.b = Math.max(last.b, sp.b); else merged.push({ a: sp.a, b: sp.b });
+      });
+      toks.forEach(function (t) {
+        for (var i = 0; i < merged.length; i++) { if (t.ix0 >= merged[i].a && t.ix0 <= merged[i].b) { t.col = i; return; } }
+        t.col = 0;
+      });
+    }
+
+    function buildPageTextSummary(toks) {
+      var sorted = toks.slice().sort(function (a, b) { return a.y - b.y || a.x - b.x; }), lines = [];
+      sorted.forEach(function (t) {
+        var ln = lines.length ? lines[lines.length - 1] : null;
+        if (ln && Math.abs(ln.y - t.y) <= 4) ln.t.push(t); else lines.push({ y: t.y, t: [t] });
+      });
+      return lines.map(function (ln) {
+        return ln.t.sort(function (a, b) { return a.x - b.x; }).map(function (t) { return t.s; }).join(" ");
+      }).join(" | ");
+    }
+
+    async function parsePageStructure(page) {
+      var vp = page.getViewport({ scale: 1 });
+      var tc = await page.getTextContent();
+      var toks = [];
+      tc.items.forEach(function (it) {
+        if (!it.str || !it.str.trim()) return;
+        var m = pdfjsLib.Util.transform(vp.transform, it.transform);
+        var len = it.str.length, w = it.width || 0, re = /\S+/g, t;
+        while ((t = re.exec(it.str))) {
+          var h = it.height || Math.abs(it.transform[3]) || 10;
+          toks.push({ s: t[0], x: m[4] + (t.index / len) * w, w: (t[0].length / len) * w, y: m[5], h: h, cy: m[5] - h * 0.35, ix0: m[4], ix1: m[4] + w });
+        }
+      });
+      var images = await getImageBoxes(page, vp);
+      var out = { width: vp.width, height: vp.height, rows: [], images: images, pageText: buildPageTextSummary(toks) };
+      if (!toks.length) return out;
+
+      var codeRe = /^[A-Za-z]{1,6}[-_]?\d{1,4}$/, cand = toks.filter(function (t) { return codeRe.test(t.s) && /[-_]/.test(t.s); });
+      var prefixCount = {};
+      cand.forEach(function (t) { var p = t.s.replace(/[-_]?\d+$/, "").toUpperCase(); prefixCount[p] = (prefixCount[p] || 0) + 1; });
+      var bestPrefix = null;
+      Object.keys(prefixCount).forEach(function (p) { if (bestPrefix === null || prefixCount[p] > prefixCount[bestPrefix]) bestPrefix = p; });
+      var anchors = [];
+      if (bestPrefix !== null) {
+        var same = cand.filter(function (t) { return t.s.replace(/[-_]?\d+$/, "").toUpperCase() === bestPrefix; });
+        var minX = Math.min.apply(null, same.map(function (t) { return t.x; }));
+        anchors = same.filter(function (t) { return t.x <= minX + vp.width * 0.06; }).map(function (t) { return { y: t.cy, code: t }; });
+      }
+      if (anchors.length < 2) {
+        var sorted = toks.slice().sort(function (a, b) { return a.y - b.y || a.x - b.x; }), lines = [];
+        sorted.forEach(function (t) {
+          var ln = lines.length ? lines[lines.length - 1] : null;
+          if (ln && Math.abs(ln.y - t.y) <= 3) ln.t.push(t); else lines.push({ y: t.y, t: [t] });
+        });
+        var fb = [];
+        lines.forEach(function (ln) {
+          var firstStr = ln.t.sort(function (a, b) { return a.x - b.x; })[0].s;
+          if (SUMMARY_LINE_RE.test(firstStr)) return;
+          var nums = ln.t.filter(function (t) { return NUM_RE.test(t.s); }).sort(function (a, b) { return a.x - b.x; }).map(function (t) { return { v: tokNum(t.s), tok: t }; });
+          if (nums.length >= 3 && solveNumbers(nums)) fb.push({ y: ln.t[0].cy, code: null });
+        });
+        if (fb.length > anchors.length) anchors = fb;
+      }
+      if (!anchors.length) return out;
+      anchors.sort(function (a, b) { return a.y - b.y; });
+
+      var offs = [];
+      anchors.forEach(function (a) {
+        var best = null;
+        images.forEach(function (im) { if (best === null || Math.abs(im.cy - a.y) < Math.abs(best.cy - a.y)) best = im; });
+        if (best && Math.abs(best.cy - a.y) < 70) offs.push(best.cy - a.y);
+      });
+      var off = median(offs);
+      var centers = anchors.map(function (a) { return a.y + off; });
+      var gaps = [];
+      for (var g = 1; g < centers.length; g++) gaps.push(centers[g] - centers[g - 1]);
+      var gap = gaps.length ? median(gaps) : 60;
+
+      for (var k = 0; k < anchors.length; k++) {
+        var top = k === 0 ? centers[0] - gap / 2 : (centers[k - 1] + centers[k]) / 2;
+        var bottom = k === anchors.length - 1 ? centers[k] + gap / 2 : (centers[k] + centers[k + 1]) / 2;
+        var inBand = toks.filter(function (t) { return t.cy >= top && t.cy < bottom; });
+        var codeTok = anchors[k].code;
+        var nums = inBand.filter(function (t) { return t !== codeTok && NUM_RE.test(t.s); }).sort(function (a, b) { return a.x - b.x; }).map(function (t) { return { v: tokNum(t.s), tok: t }; });
+        var sol = solveNumbers(nums);
+        var minUsedX = sol ? Math.min.apply(null, sol.used.map(function (u) { return u.tok.x; })) : Infinity;
+        var nameToks = inBand.filter(function (t) {
+          if (t === codeTok) return false;
+          if (sol && sol.used.some(function (u) { return u.tok === t; })) return false;
+          if (UNIT_WORDS.test(t.s)) return false;
+          if (t.x >= minUsedX - 1) return false;
+          if (codeTok && t.x < codeTok.x + codeTok.w - 1) return false;
+          return true;
+        });
+        assignColumns(nameToks);
+        nameToks.sort(function (a, b) { return (a.col - b.col) || (Math.round(a.y / 4) - Math.round(b.y / 4)) || (a.x - b.x); });
+        var nameStr = nameToks.map(function (t) { return t.s; }).join(" ").trim();
+        if (!codeTok && SUMMARY_LINE_RE.test(nameStr)) continue;
+        var row = { code: codeTok ? codeTok.s : "", nameRaw: nameStr, top: top, bottom: bottom, flag: false, cbm: null, weightKg: null };
+        if (sol) {
+          row.cartons = sol.cartons; row.perCarton = sol.perCarton; row.qty = sol.qty; row.unit = sol.unit; row.total = sol.total;
+          var right = nums.filter(function (n) { return n.tok.x > sol.last.tok.x + 1; });
+          if (right.length >= 1) row.cbm = right[0].v;
+          if (right.length >= 2) row.weightKg = right[1].v;
+        } else {
+          row.flag = true;
+          var last = nums.slice(-3);
+          row.cartons = null; row.perCarton = null;
+          row.qty = last.length ? last[0].v : 0;
+          row.unit = last.length >= 3 ? last[1].v : 0;
+          row.total = last.length >= 3 ? last[2].v : 0;
+        }
+        var inImgs = images.filter(function (im) { return im.cy >= top && im.cy < bottom; }).sort(function (a, b) { return b.w * b.h - a.w * a.h; });
+        row.imgBox = inImgs.length ? inImgs[0] : null;
+        out.rows.push(row);
+      }
+      return out;
+    }
+
+    function cropFromCanvas(canvas, box, scale) {
+      var pad = 1.5;
+      var sx = Math.max(0, Math.floor((box.x0 - pad) * scale)), sy = Math.max(0, Math.floor((box.y0 - pad) * scale));
+      var sw = Math.min(canvas.width - sx, Math.ceil((box.w + pad * 2) * scale)), sh = Math.min(canvas.height - sy, Math.ceil((box.h + pad * 2) * scale));
+      if (sw < 4 || sh < 4) return null;
+      var k = Math.min(1, 300 / Math.max(sw, sh));
+      var c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
+      var cx = c.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
+      cx.drawImage(canvas, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", 0.8);
+    }
+
+    function rowToItem(row, imgUrl, pageImg, serial) {
+      var mapped = mapZh(row.nameRaw || "");
+      var sp = splitModel(mapped);
+      var needsAi = hasZh(sp.name);
+      var code = row.code || ("CN-" + serial);
+      var item = makeItem(code, needsAi ? toEnglishOnly(sp.name) : (sp.name || "Supplier Item"), row.qty || 0, row.unit || 0, imgUrl, "pdf",
+        { itemCode: sp.itemCode, cartons: row.cartons, perCarton: row.perCarton, cbm: row.cbm, weightKg: row.weightKg, flag: row.flag, pageRefImg: pageImg });
+      if (needsAi) item.nameZh = sp.name;
+      return item;
+    }
+
+    async function handlePdfAddAsync(f) {
+      var buf = await f.arrayBuffer();
+      var pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      var baseName = toEnglishOnly(f.name.replace(/\.pdf$/i, ""));
+      var items = [], pages = [], images = [], pagesWithRows = 0, textLines = [];
+      for (var p = 1; p <= pdf.numPages; p++) {
+        setMsg("Reading page " + p + " of " + pdf.numPages + "...");
+        var page = await pdf.getPage(p);
+        var st = await parsePageStructure(page);
+        if (st.pageText) textLines.push("Page " + p + ": " + st.pageText);
+        var S = 2, vp = page.getViewport({ scale: S });
+        var canvas = document.createElement("canvas"); canvas.width = vp.width; canvas.height = vp.height;
+        var cx = canvas.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: cx, viewport: vp }).promise;
+        var title = baseName + " - Page " + p, pageImg = canvasToBillImage(canvas);
+        images.push({ id: uid(), title: title, img: pageImg });
+        if (!st.rows.length) { pages.push({ title: title, img: pageImg, source: "pdf" }); continue; }
+        pagesWithRows++;
+        st.rows.forEach(function (row) {
+          var url = row.imgBox ? cropFromCanvas(canvas, row.imgBox, S) : null;
+          items.push(rowToItem(row, url, pageImg, billRows.length + pendingItems.length + items.length + 1));
+        });
+      }
+      return { items: items, pages: pages, images: images, pagesWithRows: pagesWithRows, name: baseName, extractedText: textLines.join("\n") };
+    }
+
+    function handlePdfAdd(inp) {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      if (!window.pdfjsLib) { setMsg("PDF engine did not load. Check internet connection and reload."); return; }
+      setMsg("Reading PDF...");
+      handlePdfAddAsync(f).then(function (res) {
+        inp.value = "";
+        if (res.extractedText) {
+          var txtEl = document.getElementById("supplierBillText");
+          if (txtEl && !txtEl.value.trim()) txtEl.value = res.extractedText;
+        }
+        var dupes = 0;
+        res.items.forEach(function (it) { if (findPreviousOrders(it.code, it.itemCode, it.name, currentBillId).length) dupes++; });
+        res.items.forEach(function (it) { pendingItems.push(it); });
+        res.pages.forEach(function (p) { pdfSheetPages.push(p); });
+        res.images.forEach(function (b) { billImages.push(b); });
+        if (!document.getElementById("billName").value.trim() && res.name) document.getElementById("billName").value = res.name;
+        renderTable();
+        var flagged = res.items.filter(function (i) { return i.flag; }).length;
+        var zh = res.items.filter(function (i) { return i.nameZh; }).length;
+        var msg = res.items.length + " item row(s) read - review them under Pending, use Crop for any single item picture, then click Add to Stock. " + res.images.length + " bill page image(s) saved.";
+        if (flagged) msg += " " + flagged + " row(s) in yellow need checking.";
+        if (res.pages.length) msg += " " + res.pages.length + " page(s) had no readable rows (see Pending pages).";
+        if (dupes) msg += " " + dupes + " item(s) were ordered before (see Previous Order Check).";
+        if (!res.items.length && !res.pages.length) msg = "No readable text found in this PDF. It may be a scan; use Add Picture instead.";
+        setMsg(msg);
+        if (zh) translateNamesAI(true);
+      }).catch(function (e) { console.error(e); setMsg("Could not read this PDF."); });
+    }
+
+    /* ---------- AI NAME TRANSLATION ---------- */
+    function translateNamesAI(auto) {
+      var todo = billRows.concat(pendingItems).filter(function (r) { return r.nameZh; });
+      if (!todo.length) { if (!auto) setMsg("All item names are already in English."); return Promise.resolve(); }
+      var s = getSettings();
+      if (!s.key) {
+        setMsg(todo.length + " name(s) still contain Chinese and show as 'Supplier Item'. Add the workflow key under Translation Workflow / Webhook, then click Translate Names (AI).");
+        return Promise.resolve();
+      }
+      setMsg("Translating " + todo.length + " name(s) with the workflow...");
+      var lines = todo.map(function (r, i) { return (i + 1) + ". " + r.nameZh + " | qty 1 | unit price 1 RMB | total 1 RMB"; }).join("\n");
+      var headers = { "Content-Type": "application/json" };
+      headers[s.header || "Authorization"] = s.key;
+      return fetch(s.url || DEFAULT_WORKFLOW_URL, {
+        method: "POST", headers: headers,
+        body: JSON.stringify({ rmb_to_pkr_rate: getRate() || 1, pdf_text: "Supplier order sheet. Each numbered line below is ONE separate item. Return exactly one item per line, in the same order.\n" + lines })
+      }).then(function (res) { return res.json().then(function (j) { return { ok: res.ok, j: j }; }); })
+      .then(function (r) {
+        var items = r.j && r.j.items;
+        if (!r.ok || !r.j || !r.j.success || !Array.isArray(items)) throw new Error((r.j && r.j.error) || "Workflow returned an error");
+        if (items.length !== todo.length) throw new Error("Workflow returned " + items.length + " names for " + todo.length + " items, so none were changed");
+        todo.forEach(function (row, i) {
+          var en = String(items[i].item_name_en || "").trim();
+          if (en && !hasZh(en)) { row.name = en; delete row.nameZh; }
+        });
+        renderTable();
+        setMsg("Translated " + todo.length + " name(s) to English with the workflow.");
+      }).catch(function (e) {
+        setMsg("Translation workflow failed: " + e.message + ". Names stay as 'Supplier Item' - edit them by hand or check URL/key.");
+      });
+    }
+
+    /* ---------- PREVIOUS ORDER LOOKUP ---------- */
+    function sameItem(a, b) {
+      var ai = norm(a.itemCode), bi = norm(b.itemCode);
+      if (ai && bi && ai === bi) return true;
+      if (norm(a.name) && norm(a.name) === norm(b.name)) return true;
+      if (!ai && !bi && norm(a.code) && norm(a.code) === norm(b.code)) return true;
+      return false;
+    }
+    function findPreviousOrders(code, itemCode, name, excludeBillId) {
+      var probe = { code: code, itemCode: itemCode, name: name }, out = [];
+      loadBills().forEach(function (b) {
+        if (b.id === excludeBillId) return;
+        (b.items || []).forEach(function (it) { if (sameItem(probe, it)) out.push({ bill: b, item: it }); });
+      });
+      return out;
+    }
+    function renderHistory() {
+      var q = norm(document.getElementById("historyQuery").value);
+      var table = document.getElementById("historyTable"), body = document.getElementById("historyBody"), empty = document.getElementById("historyEmpty");
+      if (!q) { table.style.display = "none"; body.innerHTML = ""; empty.textContent = ""; return; }
+      var html = "", n = 0;
+      loadBills().forEach(function (b) {
+        (b.items || []).forEach(function (it) {
+          if (norm(it.code).indexOf(q) === -1 && norm(it.itemCode).indexOf(q) === -1 && norm(it.name).indexOf(q) === -1) return;
+          n++;
+          var landed = (Number(it.unitRmb) || 0) * (Number(b.rateRmbToPkr) || 0) + (Number(it.deliveryPkrPerPc) || 0);
+          html += "<tr><td>" + esc(b.name) + "</td><td>" + esc(b.date) + "</td><td>" + esc(b.vendor || "-") + "</td><td>" + esc(it.code) + "</td><td>" + esc(it.itemCode || "-") + "</td><td>" + esc(it.name) + "</td><td>" + (Number(it.qty) || 0) + "</td><td>" + fmtUnit(it.unitRmb) + "</td><td>" + fmtMoney(landed) + " PKR</td></tr>";
+        });
+      });
+      body.innerHTML = html;
+      table.style.display = n ? "table" : "none";
+      empty.textContent = n ? n + " previous order line(s) found." : "No previous orders found in saved bills.";
+    }
+
+    /* ---------- ADD NEW ITEM ---------- */
+    function addNewItem() {
+      var code = document.getElementById("itemCode").value.trim() || ("MD-" + (billRows.length + 1));
+      var model = document.getElementById("itemModel").value.trim();
+      var name = toEnglishOnly(document.getElementById("itemName").value.trim());
+      var cartons = parseFloat(document.getElementById("itemCartons").value), per = parseFloat(document.getElementById("itemPerCarton").value);
+      var qty = parseFloat(document.getElementById("itemQty").value);
+      if (!(qty > 0)) qty = (cartons > 0 && per > 0) ? Math.round(cartons * per) : 0;
+      var rmb = parseFloat(document.getElementById("itemRmb").value) || 0;
+      var cbm = parseFloat(document.getElementById("itemCbm").value), wt = parseFloat(document.getElementById("itemWeight").value);
+      var deliv = parseFloat(document.getElementById("itemDeliv").value) || 0;
+
+      var inCurrent = billRows.filter(function (r) { return sameItem({ code: code, itemCode: model, name: name }, r); });
+      var prev = findPreviousOrders(code, model, name, currentBillId);
+      var warn = "";
+      if (inCurrent.length) warn += "• This item is already in the current bill (" + inCurrent[0].code + ").\n";
+      prev.slice(0, 5).forEach(function (p) { warn += "• Ordered before in '" + p.bill.name + "' (" + p.bill.date + "): qty " + (Number(p.item.qty) || 0) + " @ " + fmtUnit(p.item.unitRmb) + " RMB\n"; });
+      if (warn && !confirm("Possible duplicate order:\n\n" + warn + "\nAdd this item anyway?")) { setMsg("Item not added (possible duplicate)."); return; }
+
+      billRows.push(makeItem(code, name, qty, rmb, pendingNewItemPic, "manual", {
+        itemCode: model, cartons: cartons > 0 ? cartons : null, perCarton: per > 0 ? per : null,
+        cbm: isNaN(cbm) ? null : cbm, weightKg: isNaN(wt) ? null : wt, deliveryPkrPerPc: deliv
+      }));
+      pendingNewItemPic = null;
+      document.getElementById("newItemPicBtn").textContent = "Select Pic";
+      ["itemCode", "itemModel", "itemName", "itemCartons", "itemPerCarton", "itemQty", "itemCbm", "itemWeight", "itemDeliv"].forEach(function (id) { document.getElementById(id).value = ""; });
+      renderTable(); setMsg("Item '" + code + "' added.");
+    }
+
+    /* ---------- SAVED BILLS ---------- */
+    function saveBill(asNew) {
+      var name = document.getElementById("billName").value.trim();
+      if (!name) { name = "Bill " + todayStr(); document.getElementById("billName").value = name; }
+      var bills = loadBills();
+      var existing = (!asNew && currentBillId) ? bills.filter(function (b) { return b.id === currentBillId; })[0] : null;
+      var compactRows = billRows.map(function (r) {
+        var copy = JSON.parse(JSON.stringify(r));
+        delete copy.pageRefImg;
+        return copy;
+      });
+      var bill = {
+        id: existing ? existing.id : uid(), name: name,
+        vendor: document.getElementById("billVendor").value.trim(),
+        date: document.getElementById("billDate").value || todayStr(),
+        updatedAt: new Date().toISOString(), rateRmbToPkr: getRate(),
+        deliveryTotalPkr: parseFloat(document.getElementById("deliveryTotal").value) || 0,
+        deliveryBasis: document.getElementById("deliveryBasis").value,
+        items: compactRows,
+        billImages: JSON.parse(JSON.stringify(billImages)),
+        addedPagesLog: addedPagesLog.slice()
+      };
+      function put() { var arr = bills.slice(); if (existing) arr[arr.indexOf(existing)] = bill; else arr.push(bill); return storeBills(arr); }
+      var note = "";
+      if (!put()) {
+        bill.billImages = [];
+        if (!put()) { setMsg("Could not save: browser storage is full. Delete an old saved bill and try again."); return; }
+        note = " Browser storage was nearly full, so the bill images were NOT saved this time - delete old bills to make room.";
+      }
+      currentBillId = bill.id;
+      if (pendingItems.length) note += " " + pendingItems.length + " pending item(s) were not saved - Add to Stock first.";
+      renderSavedBills(); renderHistory();
+      setMsg("Bill '" + name + "' saved (" + bill.items.length + " item(s), " + bill.billImages.length + " bill image(s))." + note);
+    }
+
+    function openBill(id) {
+      var b = loadBills().filter(function (x) { return x.id === id; })[0];
+      if (!b) { setMsg("Bill not found."); return; }
+      if (!confirm("Open '" + b.name + "'? Unsaved changes in the current bill will be replaced.")) return;
+      billRows = JSON.parse(JSON.stringify(b.items || [])).map(normalizeItem);
+      billImages = JSON.parse(JSON.stringify(b.billImages || []));
+      addedPagesLog = (b.addedPagesLog || []).slice();
+      pendingItems = []; pdfSheetPages = [];
+      currentBillId = b.id;
+      document.getElementById("billName").value = b.name || "";
+      document.getElementById("billVendor").value = b.vendor || "";
+      document.getElementById("billDate").value = b.date || todayStr();
+      document.getElementById("currencyRate").value = fmt(b.rateRmbToPkr, 2);
+      document.getElementById("deliveryTotal").value = b.deliveryTotalPkr || "";
+      if (b.deliveryBasis) document.getElementById("deliveryBasis").value = b.deliveryBasis;
+      renderAll(); setMsg("Opened bill '" + b.name + "'.");
+    }
+    function deleteBill(id) {
+      var bills = loadBills(), b = bills.filter(function (x) { return x.id === id; })[0];
+      if (!b || !confirm("Delete saved bill '" + b.name + "'? This cannot be undone.")) return;
+      storeBills(bills.filter(function (x) { return x.id !== id; }));
+      if (currentBillId === id) currentBillId = null;
+      renderSavedBills(); renderHistory(); setMsg("Saved bill deleted.");
+    }
+    function newBill() {
+      if (!confirm("Start a new empty bill? Unsaved changes in the current bill will be lost.")) return;
+      billRows = []; pendingItems = []; pdfSheetPages = []; billImages = []; addedPagesLog = []; currentBillId = null;
+      ["billName", "billVendor", "deliveryTotal"].forEach(function (id) { document.getElementById(id).value = ""; });
+      document.getElementById("billDate").value = todayStr();
+      renderAll(); setMsg("New bill started.");
+    }
+    function renderSavedBills() {
+      var bills = loadBills().sort(function (a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); });
+      var html = "";
+      bills.forEach(function (b) {
+        var s = computeSums((b.items || []), Number(b.rateRmbToPkr) || 0);
+        html += "<tr><td>" + esc(b.name) + (b.id === currentBillId ? " <strong>(open)</strong>" : "") + "</td><td>" + esc(b.vendor || "-") + "</td><td>" + esc(b.date) + "</td><td>" + (b.items || []).length + "</td><td>" + fmt(b.rateRmbToPkr, 2) + "</td><td>" + fmtMoney(s.totalPkr) + "</td><td>" + fmtMoney(s.landedTotal) + "</td>" +
+          "<td><button type='button' class='btn btn-green btn-sm' onclick='openBill(\"" + b.id + "\")'>Open Bill</button> <button type='button' class='btn btn-red btn-sm' onclick='deleteBill(\"" + b.id + "\")'>Delete</button></td></tr>";
+      });
+      document.getElementById("savedBillsBody").innerHTML = html || "<tr><td colspan='8' class='muted'>No saved bills yet. Click Save Bill.</td></tr>";
+      var cur = bills.filter(function (b) { return b.id === currentBillId; })[0];
+      document.getElementById("currentBillInfo").textContent = cur ? "Current bill: " + cur.name + " (saved " + cur.updatedAt.slice(0, 16).replace("T", " ") + ")" : "Current bill: not saved yet";
+    }
+    function renderAll() {
+      if (!document.getElementById("billDate").value) document.getElementById("billDate").value = todayStr();
+      renderTable(); renderSavedBills(); renderHistory();
+    }
+
+    /* =====================================================================
+       DOWNLOADS: one column definition feeds the PDF and the PNG image
+       ===================================================================== */
+    function pdfText(s) { return String(s == null ? "" : s).replace(/[^\x20-\x7E\u00A0-\u00FF]/g, "").trim(); }
+    function dash(v) { return (v === null || v === undefined || v === "" || v === 0) ? "-" : String(v); }
+
+    function sheetColumns(showLanded) {
+      var cols = [
+        { head: "Code", w: 13, get: function (r) { return r.code; }, bold: true },
+        { head: "Picture", w: 16, pic: true },
+        { head: "Item Code", w: 21, get: function (r) { return r.itemCode || "-"; } },
+        { head: "Item (English)", w: 0, get: function (r) { return r.name; } },
+        { head: "Cartons", w: 14, right: true, get: function (r) { return dash(r.cartons); }, total: function (s) { return s.cartons ? String(s.cartons) : ""; } },
+        { head: "Per Carton", w: 11, right: true, get: function (r) { return dash(r.perCarton); } },
+        { head: "Total Qty", w: 13, right: true, get: function (r, v) { return String(v.qty); }, total: function (s) { return String(s.qty); } },
+        { head: "Unit (RMB)", w: 13, right: true, get: function (r, v) { return fmtUnit(v.unitRmb); } },
+        { head: "Amount (RMB)", w: 18, right: true, get: function (r, v) { return fmtMoney(v.amountRmb); }, total: function (s) { return fmtMoney(s.amountRmb); } },
+        { head: "CBM", w: 11, right: true, get: function (r) { return dash(r.cbm); }, total: function (s) { return s.cbm ? s.cbm.toFixed(3) : ""; } },
+        { head: "Weight (kg)", w: 12, right: true, get: function (r) { return dash(r.weightKg); }, total: function (s) { return s.weight ? s.weight.toFixed(2) : ""; } },
+        { head: "Unit (PKR)", w: 16, right: true, green: true, get: function (r, v) { return fmtMoney(v.unitPkr); } },
+        { head: "Total (PKR)", w: 22, right: true, green: true, get: function (r, v) { return fmtMoney(v.totalPkr); }, total: function (s) { return fmtMoney(s.totalPkr); } }
+      ];
+      if (showLanded) {
+        cols.push({ head: "Delivery / pc (PKR)", w: 15, right: true, get: function (r, v) { return v.deliv ? fmtMoney(v.deliv) : "-"; }, total: function (s) { return s.delivTotal ? fmtMoney(s.delivTotal) : ""; } });
+        cols.push({ head: "Landed / pc (PKR)", w: 17, right: true, orange: true, get: function (r, v) { return fmtMoney(v.landedUnit); } });
+        cols.push({ head: "Landed Total (PKR)", w: 24, right: true, orange: true, get: function (r, v) { return fmtMoney(v.landedTotal); }, total: function (s) { return fmtMoney(s.landedTotal); } });
+      }
+      return cols;
+    }
+    function sheetMeta() {
+      return {
+        name: pdfText(document.getElementById("billName").value) || "Supplier Bill",
+        vendor: pdfText(document.getElementById("billVendor").value),
+        date: document.getElementById("billDate").value || todayStr(),
+        rate: getRate(), showLanded: document.getElementById("showLanded").checked
+      };
+    }
+
+    async function buildBillPdf() {
+      var jsPDF = window.jspdf && window.jspdf.jsPDF;
+      if (!jsPDF) return null;
+      var doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+      if (typeof doc.autoTable !== "function") return null;
+      var meta = sheetMeta(), rate = meta.rate, cols = sheetColumns(meta.showLanded), s = computeSums(billRows, rate);
+      var pics = await Promise.all(billRows.map(function (r) { return rasterize(r.img); }));
+      var body = billRows.map(function (r) {
+        var v = lineValues(r, rate);
+        return cols.map(function (c) { return c.pic ? "" : pdfText(c.get(r, v)); });
+      });
+      var foot = [[{ content: "GRAND TOTAL (" + s.items + " items)", colSpan: 4, styles: { halign: "right" } }].concat(cols.slice(4).map(function (c) { return c.total ? c.total(s) : ""; }))];
+
+      doc.setFontSize(14); doc.setFont("helvetica", "bold"); doc.text(meta.name, 6, 10);
+      doc.setFontSize(8); doc.setFont("helvetica", "normal");
+      doc.text((meta.vendor ? "Supplier: " + meta.vendor + "   |   " : "") + "Date: " + meta.date + "   |   Exchange rate: 1 RMB = " + fmt(rate, 2) + " PKR" + (meta.showLanded ? "   |   Landed / pc = Unit (PKR) + Delivery / pc" : ""), 6, 15);
+
+      var imgSize = 12, colStyles = {};
+      cols.forEach(function (c, i) {
+        var st = { halign: c.right ? "right" : "left" };
+        if (c.w) st.cellWidth = c.w; else st.cellWidth = "auto";
+        if (c.pic) st.minCellHeight = imgSize + 3;
+        if (c.bold) st.fontStyle = "bold";
+        if (c.green) { st.textColor = [6, 95, 70]; st.fontStyle = "bold"; }
+        if (c.orange) { st.textColor = [124, 45, 18]; st.fontStyle = "bold"; }
+        colStyles[i] = st;
+      });
+      var picIdx = cols.findIndex(function (c) { return c.pic; });
+      doc.autoTable({
+        startY: 18, margin: { left: 6, right: 6, top: 8, bottom: 10 }, tableWidth: "auto",
+        head: [cols.map(function (c) { return c.head; })], body: body, foot: foot, showFoot: "lastPage",
+        styles: { font: "helvetica", fontSize: 7, cellPadding: 1.2, valign: "middle", overflow: "linebreak", lineColor: [203, 213, 225], lineWidth: 0.1 },
+        headStyles: { fillColor: [31, 41, 55], textColor: 255, halign: "center", fontSize: 7 },
+        footStyles: { fillColor: [236, 253, 245], textColor: [6, 95, 70], fontStyle: "bold", fontSize: 7.5 },
+        columnStyles: colStyles,
+        didDrawCell: function (d) {
+          if (d.section === "body" && d.column.index === picIdx) {
+            var p = pics[d.row.index];
+            if (!p) return;
+            var k = Math.min(imgSize / p.w, imgSize / p.h), w = p.w * k, h = p.h * k;
+            try { doc.addImage(p.data, "JPEG", d.cell.x + (d.cell.width - w) / 2, d.cell.y + (d.cell.height - h) / 2, w, h); } catch (e) { }
+          }
+        },
+        didDrawPage: function () {
+          doc.setFontSize(7); doc.setTextColor(100);
+          doc.text("Page " + doc.internal.getNumberOfPages(), doc.internal.pageSize.getWidth() - 6, doc.internal.pageSize.getHeight() - 4, { align: "right" });
+          doc.setTextColor(0);
+        }
+      });
+      return { doc: doc, fileName: safeFile(meta.name) + "_" + meta.date + ".pdf" };
+    }
+
+    function downloadPdf() {
+      if (!billRows.length) { setMsg("Nothing to export yet. Add items to stock first."); return Promise.resolve(); }
+      setMsg("Building PDF...");
+      return buildBillPdf().then(function (res) {
+        if (!res) { setMsg("PDF library did not load, opening the print view instead (choose Save as PDF)."); printSheet(); return; }
+        res.doc.save(res.fileName);
+        setMsg("PDF downloaded: " + res.fileName);
+      }).catch(function (e) {
+        console.error(e); setMsg("PDF export failed, opening the print view instead (choose Save as PDF)."); printSheet();
+      });
+    }
+
+    function buildSheetHtml() {
+      var meta = sheetMeta(), rate = meta.rate, cols = sheetColumns(meta.showLanded), s = computeSums(billRows, rate);
+      var th = "padding:6px 5px;border:1px solid #cbd5e1;font-size:12px;", td = "padding:5px;border:1px solid #cbd5e1;font-size:12px;vertical-align:middle;";
+      var h = "<div style='font-family:Arial,sans-serif;color:#111827;background:#fff;'>" +
+        "<div style='font-size:22px;font-weight:bold;'>" + esc(meta.name) + "</div>" +
+        "<div style='font-size:13px;margin:4px 0 10px;'>" + (meta.vendor ? "Supplier: " + esc(meta.vendor) + " &nbsp;|&nbsp; " : "") + "Date: " + esc(meta.date) + " &nbsp;|&nbsp; Exchange rate: 1 RMB = " + fmt(rate, 2) + " PKR" + (meta.showLanded ? " &nbsp;|&nbsp; Landed / pc = Unit (PKR) + Delivery / pc" : "") + "</div>" +
+        "<table style='border-collapse:collapse;width:100%;'><thead><tr>";
+      cols.forEach(function (c) { h += "<th style='" + th + "background:#1f2937;color:#fff;text-align:" + (c.right ? "right" : "left") + ";'>" + esc(c.head) + "</th>"; });
+      h += "</tr></thead><tbody>";
+      billRows.forEach(function (r) {
+        var v = lineValues(r, rate);
+        h += "<tr>";
+        cols.forEach(function (c) {
+          var style = td + "text-align:" + (c.right ? "right" : "left") + ";" + (c.green ? "color:#065f46;font-weight:bold;background:#ecfdf5;" : "") + (c.orange ? "color:#7c2d12;font-weight:bold;background:#fff7ed;" : "") + (c.bold ? "font-weight:bold;" : "");
+          if (c.pic) h += "<td style='" + td + "width:56px;'><img src='" + r.img + "' style='width:48px;height:48px;object-fit:contain;display:block;margin:auto;' /></td>";
+          else h += "<td style='" + style + "'>" + esc(c.get(r, v)) + "</td>";
+        });
+        h += "</tr>";
+      });
+      h += "<tr>";
+      h += "<td colspan='4' style='" + td + "text-align:right;font-weight:bold;background:#ecfdf5;'>GRAND TOTAL (" + s.items + " items)</td>";
+      cols.slice(4).forEach(function (c) { h += "<td style='" + td + "text-align:right;font-weight:bold;background:#ecfdf5;'>" + esc(c.total ? c.total(s) : "") + "</td>"; });
+      h += "</tr></tbody></table></div>";
+      return { html: h, width: meta.showLanded ? 1750 : 1350, meta: meta };
+    }
+
+    function downloadSheetImage() {
+      if (!billRows.length) { setMsg("Nothing to export yet. Add items to stock first."); return; }
+      if (!window.html2canvas) { setMsg("Image library did not load. Check your internet connection, or use Download PDF."); return; }
+      var built = buildSheetHtml();
+      var host = document.createElement("div");
+      host.style.cssText = "position:fixed;left:-99999px;top:0;background:#fff;padding:18px;width:" + built.width + "px;";
+      host.innerHTML = built.html;
+      document.body.appendChild(host);
+      setMsg("Building image...");
+      html2canvas(host, { scale: billRows.length > 60 ? 1 : 2, backgroundColor: "#ffffff", useCORS: true }).then(function (canvas) {
+        var fileName = safeFile(built.meta.name) + "_" + built.meta.date + ".png";
+        downloadDataUrl(canvas.toDataURL("image/png"), fileName);
+        setMsg("Image downloaded: " + fileName);
+      }).catch(function (e) {
+        console.error(e); setMsg("Image export failed. Use Download PDF instead.");
+      }).then(function () { if (host.parentNode) host.parentNode.removeChild(host); });
+    }
+
+    function printSheet() { renderPrintHeader(); window.print(); }
+
+    /* ---------- WIRE UP BUTTONS ---------- */
+    (function wire() {
+      var loginBtn = document.getElementById("loginSystemBtn"), logoutBtn = document.getElementById("logoutSystemBtn"), pinInp = document.getElementById("ownerPinInput");
+      if (loginBtn) loginBtn.addEventListener("click", doLogin);
+      if (logoutBtn) logoutBtn.addEventListener("click", closeAppView);
+      if (pinInp) pinInp.addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
+    })();
+  </script>
+</body>
+</html>
