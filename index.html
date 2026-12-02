@@ -59,6 +59,17 @@
       border-radius: 10px;
       margin: 14px 0 16px 0;
     }
+    .webhook-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      align-items: end;
+      background: #fefce8;
+      border: 1px solid #fde047;
+      padding: 14px;
+      border-radius: 10px;
+      margin: 0 0 16px 0;
+    }
     .field {
       min-width: 155px;
       flex: 1;
@@ -70,13 +81,14 @@
       margin-bottom: 5px;
       color: #374151;
     }
-    input {
+    input, textarea {
       width: 100%;
       box-sizing: border-box;
       padding: 8px 10px;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
       font-size: 13px;
+      font-family: Arial, sans-serif;
     }
     .cell-input {
       padding: 6px 8px;
@@ -292,7 +304,29 @@
       <div id="printCurrencyNote" class="print-currency-note"></div>
     </div>
 
-    <div id="msgBox" class="msg-box no-print">All items, quantities, cartons, and currency rates are editable. Edit anything needed and click Download PDF.</div>
+    <div id="msgBox" class="msg-box no-print">All items, quantities, cartons, and currency rates are editable. Upload a PDF/bill or paste supplier text and send to n8n Webhook.</div>
+
+    <div class="webhook-bar no-print">
+      <div style="grid-column: span 2; min-width: 240px;">
+        <label for="n8nWebhookUrl">n8n Production Webhook URL (Receive Supplier Bill)</label>
+        <input id="n8nWebhookUrl" type="text" value="https://primary-production-34a63.up.railway.app/webhook/supplier-bill-to-pkr" oninput="saveWebhookConfig()" />
+      </div>
+      <div>
+        <label for="n8nHeaderName">Header Name (optional)</label>
+        <input id="n8nHeaderName" type="text" placeholder="x-api-key" oninput="saveWebhookConfig()" />
+      </div>
+      <div>
+        <label for="n8nHeaderValue">Header Secret / Key (optional)</label>
+        <input id="n8nHeaderValue" type="password" placeholder="Enter header token" oninput="saveWebhookConfig()" />
+      </div>
+      <div>
+        <button id="convertWebhookBtn" type="button" class="btn btn-green" style="width:100%;" onclick="convertSupplierBillViaN8n()">Convert via n8n AI</button>
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label for="supplierBillText">Supplier Bill Text / Extracted Lines (Chinese or English)</label>
+        <textarea id="supplierBillText" rows="3" placeholder="Paste supplier bill text here, or upload a PDF above (PDF text is auto-extracted when available)..."></textarea>
+      </div>
+    </div>
 
     <div class="rate-bar no-print">
       <div class="field">
@@ -435,6 +469,119 @@
       if (el) el.textContent = text;
     }
 
+    function saveWebhookConfig() {
+      try {
+        localStorage.setItem("n8n_bill_webhook_url", document.getElementById("n8nWebhookUrl").value || "");
+        localStorage.setItem("n8n_bill_header_name", document.getElementById("n8nHeaderName").value || "");
+        localStorage.setItem("n8n_bill_header_value", document.getElementById("n8nHeaderValue").value || "");
+      } catch (e) {}
+    }
+
+    function loadWebhookConfig() {
+      try {
+        var u = localStorage.getItem("n8n_bill_webhook_url");
+        var hn = localStorage.getItem("n8n_bill_header_name");
+        var hv = localStorage.getItem("n8n_bill_header_value");
+        if (u) document.getElementById("n8nWebhookUrl").value = u;
+        if (hn !== null) document.getElementById("n8nHeaderName").value = hn;
+        if (hv !== null) document.getElementById("n8nHeaderValue").value = hv;
+      } catch (e) {}
+    }
+
+    async function convertSupplierBillViaN8n() {
+      var url = (document.getElementById("n8nWebhookUrl").value || "").trim();
+      var billText = (document.getElementById("supplierBillText").value || "").trim();
+      var rate = parseFloat(document.getElementById("currencyRate").value) || 41.50;
+      var hName = (document.getElementById("n8nHeaderName").value || "").trim();
+      var hVal = (document.getElementById("n8nHeaderValue").value || "").trim();
+      var btn = document.getElementById("convertWebhookBtn");
+
+      if (!url) {
+        setMsg("Please enter the n8n Webhook URL first.");
+        return;
+      }
+      if (!billText) {
+        setMsg("Please upload a PDF or paste supplier bill text first.");
+        return;
+      }
+
+      var headers = { "Content-Type": "application/json" };
+      if (hName && hVal) {
+        headers[hName] = hVal;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Converting...";
+      }
+      setMsg("Sending supplier bill to n8n workflow...");
+
+      try {
+        var res = await fetch(url, {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify({
+            bill_text: billText,
+            raw_text: billText,
+            rmb_to_pkr_rate: rate,
+            exchangeRate: rate
+          })
+        });
+
+        var data = await res.json();
+        var payload = Array.isArray(data) ? data[0] : data;
+
+        if (!res.ok || !payload || payload.success === false) {
+          var errMsg = (payload && (payload.error || payload.message)) || ("Webhook error (" + res.status + ")");
+          setMsg("n8n error: " + errMsg);
+          return;
+        }
+
+        if (payload.rmb_to_pkr_rate && !isNaN(Number(payload.rmb_to_pkr_rate))) {
+          document.getElementById("currencyRate").value = Number(payload.rmb_to_pkr_rate).toFixed(2);
+        }
+
+        var list = Array.isArray(payload.items) ? payload.items : [];
+        if (!list.length) {
+          setMsg("n8n responded, but no items were returned.");
+          return;
+        }
+
+        billRows = list.map(function (it, idx) {
+          var code = String(it.code || ("ITEM-" + (idx + 1))).trim();
+          var name = toEnglish(it.item_name_en || it.name || ("Item " + (idx + 1)));
+          var qty = Number(it.qty);
+          var cartons = it.cartons !== undefined && it.cartons !== null ? Number(it.cartons) : 1;
+          var perCarton = it.per_carton !== undefined && it.per_carton !== null ? Number(it.per_carton) : (isFinite(qty) && qty > 0 ? qty : 1);
+          if (!isFinite(qty) || qty <= 0) {
+            qty = (isFinite(cartons) ? cartons : 1) * (isFinite(perCarton) ? perCarton : 1);
+          }
+          var unitRmb = Number(it.unit_price_rmb ?? it.unitRmb ?? 0) || 0;
+          var img = (it.img && String(it.img).trim()) ? String(it.img).trim() : makeBoxPic(code);
+
+          return {
+            code: code,
+            name: name,
+            cartons: isFinite(cartons) ? cartons : 1,
+            perCarton: isFinite(perCarton) ? perCarton : 1,
+            qty: isFinite(qty) ? qty : 0,
+            unitRmb: unitRmb,
+            img: img
+          };
+        });
+
+        renderTable();
+        setMsg("Converted " + billRows.length + " item(s) via n8n (" + (payload.ai_provider || "AI") + "). Click any picture to replace or add from PDF.");
+      } catch (err) {
+        setMsg("Failed to connect to n8n Webhook: " + (err && err.message ? err.message : err));
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Convert via n8n AI";
+        }
+      }
+    }
+
     function handleOwnerLogin() {
       var pinEl = document.getElementById("ownerPinInput");
       var errEl = document.getElementById("lockErr");
@@ -445,6 +592,7 @@
         document.getElementById("ownerAppScreen").style.display = "block";
         var dEl = document.getElementById("billDateInput");
         if (dEl && !dEl.value) dEl.value = new Date().toISOString().slice(0, 10);
+        loadWebhookConfig();
         renderTable();
         syncHeader();
       } else if (errEl) {
@@ -579,7 +727,7 @@
       billRows = [];
       pdfSheetPages = [];
       renderTable();
-      setMsg("Bill cleared. Add items or upload a PDF/picture to start fresh.");
+      setMsg("Bill cleared. Upload a PDF/picture or enter supplier bill text to start fresh.");
     }
 
     function readFileAsDataURL(file) {
@@ -713,8 +861,10 @@
     function handlePdfAdd(inp) {
       var f = inp && inp.files && inp.files[0];
       if (!f || !window.pdfjsLib) return;
-      setMsg("Loading PDF pages...");
+      setMsg("Loading PDF pages and extracting text...");
       var baseName = toEnglish(f.name.replace(/\.pdf$/i, ""));
+      var extractedLines = [];
+
       f.arrayBuffer().then(function (buf) {
         return window.pdfjsLib.getDocument({ data: buf }).promise;
       }).then(function (pdf) {
@@ -724,15 +874,24 @@
           (function (pageNo) {
             chain = chain.then(function () {
               return pdf.getPage(pageNo).then(function (page) {
-                var vp = page.getViewport({ scale: 1.8 });
-                var canvas = document.createElement("canvas");
-                canvas.width = vp.width; canvas.height = vp.height;
-                return page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise.then(function () {
-                  pdfSheetPages.push({
-                    title: baseName + " - Page " + pageNo,
-                    img: canvas.toDataURL("image/jpeg", 0.78)
+                var textPromise = typeof page.getTextContent === "function"
+                  ? page.getTextContent().then(function (tc) {
+                      var t = (tc.items || []).map(function (it) { return it.str || ""; }).join(" ").replace(/\s+/g, " ").trim();
+                      if (t) extractedLines.push("Page " + pageNo + ": " + t);
+                    }).catch(function () {})
+                  : Promise.resolve();
+
+                return textPromise.then(function () {
+                  var vp = page.getViewport({ scale: 1.8 });
+                  var canvas = document.createElement("canvas");
+                  canvas.width = vp.width; canvas.height = vp.height;
+                  return page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise.then(function () {
+                    pdfSheetPages.push({
+                      title: baseName + " - Page " + pageNo,
+                      img: canvas.toDataURL("image/jpeg", 0.78)
+                    });
+                    added++;
                   });
-                  added++;
                 });
               });
             });
@@ -741,8 +900,14 @@
         return chain.then(function () { return added; });
       }).then(function (n) {
         inp.value = "";
+        if (extractedLines.length > 0) {
+          var txtEl = document.getElementById("supplierBillText");
+          if (txtEl) {
+            txtEl.value = extractedLines.join("\n");
+          }
+        }
         renderPdfSheets();
-        setMsg(n + " PDF page(s) loaded. Click 'Add to Bill' or 'Add All to Bill'.");
+        setMsg(n + " PDF page(s) loaded. Click 'Convert via n8n AI' to translate & calculate PKR, or add pages below.");
       }).catch(function () {
         setMsg("Could not read this PDF.");
       });
