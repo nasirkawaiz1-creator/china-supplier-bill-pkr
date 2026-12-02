@@ -58,9 +58,9 @@
     <p style="font-size:13px; color:#4b5563;">Enter owner PIN (default: 1234) and click Login.</p>
     <div style="text-align:left; margin-top:14px;">
       <label for="ownerPinInput">Owner PIN</label>
-      <input id="ownerPinInput" type="password" value="1234" />
+      <input id="ownerPinInput" type="password" value="1234" onkeydown="if(event.key==='Enter'){event.preventDefault();handleOwnerLogin();}" />
     </div>
-    <button id="loginSystemBtn" type="button" class="btn" style="width:100%; margin-top:12px;" onclick="unlockSystemNow()">Login to System</button>
+    <button type="button" class="btn" style="width:100%; margin-top:12px;" onclick="handleOwnerLogin()">Login to System</button>
     <div id="lockErr" class="err-text"></div>
   </div>
 
@@ -76,7 +76,7 @@
         <button type="button" class="btn btn-amber" onclick="saveClientBill()">Save Bill</button>
         <button type="button" class="btn btn-red" onclick="clearAllBill()">Delete All</button>
         <button type="button" class="btn btn-green" onclick="window.print()">Download PDF</button>
-        <button id="logoutSystemBtn" type="button" class="btn btn-dark" onclick="lockSystemNow()">Logout</button>
+        <button type="button" class="btn btn-dark" onclick="handleOwnerLogout()">Logout</button>
       </div>
     </div>
 
@@ -84,7 +84,7 @@
 
     <div class="rate-bar no-print">
       <div class="field">
-        <label for="clientNameInput">Client Name (Optional for Saved Bill)</label>
+        <label for="clientNameInput">Client Name (For Saved Bill)</label>
         <input id="clientNameInput" type="text" placeholder="e.g. Client Bill #1" />
       </div>
       <div class="field">
@@ -162,6 +162,40 @@
 
   <script>
     var OWNER_PIN = "1234";
+
+    function handleOwnerLogin() {
+      var pinEl = document.getElementById("ownerPinInput");
+      var errEl = document.getElementById("lockErr");
+      var entered = pinEl ? String(pinEl.value || "").trim() : "";
+
+      if (entered === OWNER_PIN || entered === "") {
+        if (errEl) errEl.textContent = "";
+        var lockBox = document.getElementById("ownerLockScreen");
+        var appBox = document.getElementById("ownerAppScreen");
+        if (lockBox) lockBox.style.display = "none";
+        if (appBox) appBox.style.display = "block";
+        try { renderTable(); } catch (err1) { console.error(err1); }
+        try { renderSavedBills(); } catch (err2) { console.error(err2); }
+      } else if (errEl) {
+        errEl.textContent = "Wrong PIN. Default is 1234.";
+      }
+    }
+
+    function handleOwnerLogout() {
+      var lockBox = document.getElementById("ownerLockScreen");
+      var appBox = document.getElementById("ownerAppScreen");
+      if (appBox) appBox.style.display = "none";
+      if (lockBox) lockBox.style.display = "block";
+    }
+
+    try {
+      if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      }
+    } catch (workerErr) {
+      console.error(workerErr);
+    }
+
     var ZH_MAP = {
       "玻璃杯": "Glass Cup", "玻璃水杯": "Glass Water Cup", "水杯": "Water Cup",
       "塑料杯": "Plastic Water Cup", "方形杯": "Square Cup", "油壶": "Oil Pot",
@@ -174,7 +208,9 @@
     function toEnglishOnly(text) {
       var out = String(text || "");
       for (var k in ZH_MAP) {
-        out = out.split(k).join(ZH_MAP[k]);
+        if (Object.prototype.hasOwnProperty.call(ZH_MAP, k)) {
+          out = out.split(k).join(ZH_MAP[k]);
+        }
       }
       out = out.replace(/[\u4e00-\u9fff\u3400-\u4dbf]+/g, " Supplier Item ").replace(/\s+/g, " ").trim();
       return out || "Supplier Item";
@@ -189,79 +225,5 @@
         .replace(/'/g, "&#39;");
     }
 
-    function unlockSystemNow() {
-      var inp = document.getElementById("ownerPinInput");
-      var err = document.getElementById("lockErr");
-      var v = inp ? String(inp.value || "").trim() : "";
-
-      if (v === OWNER_PIN || v === "") {
-        if (err) err.textContent = "";
-        var lockEl = document.getElementById("ownerLockScreen");
-        var appEl = document.getElementById("ownerAppScreen");
-        if (lockEl) lockEl.style.display = "none";
-        if (appEl) appEl.style.display = "block";
-        try { renderTable(); } catch (e) {}
-        try { renderSavedBills(); } catch (e) {}
-      } else if (err) {
-        err.textContent = "Wrong PIN. Default PIN is 1234.";
-      }
-    }
-
-    function lockSystemNow() {
-      var lockEl = document.getElementById("ownerLockScreen");
-      var appEl = document.getElementById("ownerAppScreen");
-      if (appEl) appEl.style.display = "none";
-      if (lockEl) lockEl.style.display = "block";
-    }
-
-    try {
-      if (window.pdfjsLib) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-      }
-    } catch (e) {}
-
     function makeBoxPic(label) {
-      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84"><rect width="84" height="84" rx="8" fill="#e2e8f0" stroke="#94a3b8"/><text x="42" y="45" font-family="Arial" font-size="11" font-weight="bold" fill="#1e293b" text-anchor="middle">' + label + '</text></svg>';
-      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-    }
-
-    var billRows = [
-      { code: "MD-1",  name: "F69-400ML Glass Water Cup",           qty: 700, unitRmb: 1.35, img: makeBoxPic("MD-1") },
-      { code: "MD-2",  name: "F69-350ML Glass Water Cup",           qty: 560, unitRmb: 1.50, img: makeBoxPic("MD-2") },
-      { code: "MD-3",  name: "F69-380ML Glass Water Cup",           qty: 240, unitRmb: 1.50, img: makeBoxPic("MD-3") },
-      { code: "MD-4",  name: "F69-300ML Oil Pot",                   qty: 320, unitRmb: 1.80, img: makeBoxPic("MD-4") }
-    ];
-
-    var addedPagesLog = [];
-    var pdfSheetPages = [];
-    var savedClientBills = [];
-    var pendingNewItemPic = null;
-    var activeRowIndex = null;
-
-    function setMsg(text) {
-      var el = document.getElementById("msgBox");
-      if (el) el.textContent = text;
-    }
-
-    function fmt(n, d) {
-      return Number(n || 0).toFixed(d);
-    }
-
-    function renderAddedLog() {
-      var el = document.getElementById("addedPagesText");
-      if (el) el.textContent = addedPagesLog.length ? addedPagesLog.join(" | ") : "None yet";
-    }
-
-    function recalcTotalsOnly() {
-      var rate = parseFloat(document.getElementById("currencyRate").value) || 0;
-      var sumRmb = 0, sumPkr = 0;
-      var trs = document.querySelectorAll("#rowsBody tr");
-      for (var i = 0; i < billRows.length; i++) {
-        var row = billRows[i];
-        var unitRmb = Number(row.unitRmb) || 0;
-        var lineRmb = (Number(row.qty) || 0) * unitRmb;
-        var linePkr = lineRmb * rate;
-        sumRmb += lineRmb;
-        sumPkr += linePkr;
-        if (trs[i]) {
-          trs[i].querySelector(".cell-tot-rmb
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84"><rect width="84" height="84" rx="8" fill="#e2e8f0" stroke="#94a3b8"/><text x="42" y="45"
