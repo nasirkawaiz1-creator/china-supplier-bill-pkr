@@ -683,108 +683,111 @@
       } catch (e) {}
     }
 
-    async function convertSupplierBillViaN8n() {
+    function getN8nConfig() {
       var url = (document.getElementById("n8nWebhookUrl").value || "").trim();
-      var billText = (document.getElementById("supplierBillText").value || "").trim();
-      var rate = parseFloat(document.getElementById("currencyRate").value) || 41.50;
       var hName = (document.getElementById("n8nHeaderName").value || "").trim();
       var hVal = (document.getElementById("n8nHeaderValue").value || "").trim();
-      var btn = document.getElementById("convertWebhookBtn");
-
-      if (!url) {
-        setMsg("Please enter the n8n Webhook URL first.");
-        return;
-      }
-      if (!billText) {
-        setMsg("Please upload a PDF/picture or paste supplier bill text first.");
-        return;
-      }
-
       var headers = { "Content-Type": "application/json" };
-      if (hName && hVal) {
-        headers[hName] = hVal;
-      }
+      if (hName && hVal) headers[hName] = hVal;
+      return { url: url, headers: headers };
+    }
 
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = "Converting...";
-      }
-      setMsg("Sending supplier bill to n8n workflow...");
-
+    // Sends text and/or images to n8n and returns the parsed product lines. Throws Error with a readable message.
+    async function requestN8nItems(extra) {
+      var cfg = getN8nConfig();
+      var rate = parseFloat(document.getElementById("currencyRate").value) || 41.50;
+      if (!cfg.url) throw new Error("Please enter the n8n Webhook URL first.");
+      var text = extra.text || "";
+      var images = extra.images || [];
+      var body = {
+        bill_text: text,
+        raw_text: text,
+        rmb_to_pkr_rate: rate,
+        exchangeRate: rate,
+        images: images,
+        image_base64: images.length ? images[0] : "",
+        instructions: "Extract EVERY product line from this supplier bill as a separate item. Return JSON {success:true, rmb_to_pkr_rate, items:[{code, item_name_en, cartons, per_carton, qty, unit_price_rmb}]}. Translate names to English. Do not return the whole page as one item."
+      };
+      var res;
       try {
-        var res = await fetch(url, {
-          method: "POST",
-          headers: headers,
-          body: JSON.stringify({
-            bill_text: billText,
-            raw_text: billText,
-            rmb_to_pkr_rate: rate,
-            exchangeRate: rate
-          })
+        res = await fetch(cfg.url, { method: "POST", headers: cfg.headers, body: JSON.stringify(body) });
+      } catch (e) {
+        throw new Error("Failed to connect to n8n Webhook: " + (e && e.message ? e.message : e));
+      }
+      var raw = await res.text();
+      var data;
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch (parseErr) {
+        if (res.status === 401 || res.status === 403) {
+          throw new Error("n8n rejected the credentials (" + res.status + "): " + raw.slice(0, 120) + ". Check that Header Name and Header Secret match the n8n Header Auth credential exactly.");
+        }
+        throw new Error("n8n returned a non-JSON response (" + res.status + "): " + raw.slice(0, 150));
+      }
+      var payload = Array.isArray(data) ? data[0] : data;
+      if (payload && !Array.isArray(payload.items)) {
+        if (payload.output && typeof payload.output === "object" && Array.isArray(payload.output.items)) payload = payload.output;
+        else if (typeof payload.output === "string") { try { var o = JSON.parse(payload.output); if (o && Array.isArray(o.items)) payload = o; } catch (e2) {} }
+      }
+      if (!res.ok || !payload || payload.success === false) {
+        throw new Error("n8n error: " + ((payload && (payload.error || payload.message)) || ("Webhook error (" + res.status + ")")));
+      }
+      if (payload.rmb_to_pkr_rate && !isNaN(Number(payload.rmb_to_pkr_rate))) {
+        document.getElementById("currencyRate").value = Number(payload.rmb_to_pkr_rate).toFixed(2);
+      }
+      var list = Array.isArray(payload.items) ? payload.items : [];
+      if (!list.length) throw new Error("n8n responded, but no product lines were returned.");
+      return { items: list, provider: payload.ai_provider || "AI" };
+    }
+
+    function addParsedItems(list) {
+      var start = billRows.length;
+      list.forEach(function (it, idx) {
+        var code = String(it.code || ("ITEM-" + (start + idx + 1))).trim();
+        var name = toEnglish(it.item_name_en || it.name || ("Item " + (start + idx + 1)));
+        var qty = Number(it.qty);
+        var cartons = it.cartons !== undefined && it.cartons !== null ? Number(it.cartons) : 1;
+        var perCarton = it.per_carton !== undefined && it.per_carton !== null ? Number(it.per_carton) : (isFinite(qty) && qty > 0 ? qty : 1);
+        if (!isFinite(qty) || qty <= 0) {
+          qty = (isFinite(cartons) ? cartons : 1) * (isFinite(perCarton) ? perCarton : 1);
+        }
+        var unitRmb = Number(it.unit_price_rmb ?? it.unitRmb ?? 0) || 0;
+        var img = (it.img && String(it.img).trim()) ? String(it.img).trim() : makeBoxPic(code);
+        billRows.push({
+          code: code, name: name,
+          cartons: isFinite(cartons) ? cartons : 1,
+          perCarton: isFinite(perCarton) ? perCarton : 1,
+          qty: isFinite(qty) ? qty : 0,
+          unitRmb: unitRmb, img: img
         });
+      });
+      renderTable();
+    }
 
-        var raw = await res.text();
-        var data;
-        try {
-          data = raw ? JSON.parse(raw) : {};
-        } catch (parseErr) {
-          if (res.status === 401 || res.status === 403) {
-            setMsg("n8n rejected the credentials (" + res.status + "): " + raw.slice(0, 120) + ". Check that Header Name and Header Secret match the n8n Header Auth credential exactly.");
-          } else {
-            setMsg("n8n returned a non-JSON response (" + res.status + "): " + raw.slice(0, 150));
-          }
-          return;
-        }
-        var payload = Array.isArray(data) ? data[0] : data;
+    function setConvertBusy(busy) {
+      var btn = document.getElementById("convertWebhookBtn");
+      if (!btn) return;
+      btn.disabled = busy;
+      btn.textContent = busy ? "Converting..." : "Convert via n8n AI";
+    }
 
-        if (!res.ok || !payload || payload.success === false) {
-          var errMsg = (payload && (payload.error || payload.message)) || ("Webhook error (" + res.status + ")");
-          setMsg("n8n error: " + errMsg);
-          return;
-        }
-
-        if (payload.rmb_to_pkr_rate && !isNaN(Number(payload.rmb_to_pkr_rate))) {
-          document.getElementById("currencyRate").value = Number(payload.rmb_to_pkr_rate).toFixed(2);
-        }
-
-        var list = Array.isArray(payload.items) ? payload.items : [];
-        if (!list.length) {
-          setMsg("n8n responded, but no items were returned.");
-          return;
-        }
-
-        billRows = list.map(function (it, idx) {
-          var code = String(it.code || ("ITEM-" + (idx + 1))).trim();
-          var name = toEnglish(it.item_name_en || it.name || ("Item " + (idx + 1)));
-          var qty = Number(it.qty);
-          var cartons = it.cartons !== undefined && it.cartons !== null ? Number(it.cartons) : 1;
-          var perCarton = it.per_carton !== undefined && it.per_carton !== null ? Number(it.per_carton) : (isFinite(qty) && qty > 0 ? qty : 1);
-          if (!isFinite(qty) || qty <= 0) {
-            qty = (isFinite(cartons) ? cartons : 1) * (isFinite(perCarton) ? perCarton : 1);
-          }
-          var unitRmb = Number(it.unit_price_rmb ?? it.unitRmb ?? 0) || 0;
-          var img = (it.img && String(it.img).trim()) ? String(it.img).trim() : makeBoxPic(code);
-
-          return {
-            code: code,
-            name: name,
-            cartons: isFinite(cartons) ? cartons : 1,
-            perCarton: isFinite(perCarton) ? perCarton : 1,
-            qty: isFinite(qty) ? qty : 0,
-            unitRmb: unitRmb,
-            img: img
-          };
-        });
-
-        renderTable();
-        setMsg("Converted " + billRows.length + " item(s) into English via n8n (" + (payload.ai_provider || "AI") + ") with RMB & PKR.");
+    async function convertSupplierBillViaN8n() {
+      var billText = (document.getElementById("supplierBillText").value || "").trim();
+      if (!billText) {
+        setMsg("Please upload a PDF or picture, or paste supplier bill text first.");
+        return;
+      }
+      setConvertBusy(true);
+      setMsg("Sending supplier bill to n8n workflow...");
+      try {
+        var r = await requestN8nItems({ text: billText });
+        billRows = [];
+        addParsedItems(r.items);
+        setMsg("Converted " + r.items.length + " item(s) via n8n (" + r.provider + "). Click any picture to replace it.");
       } catch (err) {
-        setMsg("Failed to connect to n8n Webhook: " + (err && err.message ? err.message : err));
+        setMsg(err && err.message ? err.message : String(err));
       } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = "Convert via n8n AI";
-        }
+        setConvertBusy(false);
       }
     }
 
@@ -1093,21 +1096,24 @@
         });
     }
 
-    function handlePhotoAdd(inp) {
+    async function handlePhotoAdd(inp) {
       var files = Array.prototype.slice.call((inp && inp.files) || []);
       if (!files.length) return;
-      Promise.all(files.map(function (f) {
-        return readFileAsDataURL(f).then(function (u) { return compressImage(u, 700, 0.75); });
-      })).then(function (urls) {
-        urls.forEach(function (u, idx) {
-          var code = "ITEM-" + (billRows.length + 1);
-          var name = toEnglish(files[idx].name.replace(/\.[^.]+$/, ""));
-          billRows.push({ code: code, name: name, cartons: 1, perCarton: 1, qty: 1, unitRmb: 0, img: u });
-        });
+      setConvertBusy(true);
+      setMsg("Reading " + files.length + " picture(s) with n8n AI...");
+      try {
+        var urls = await Promise.all(files.map(function (f) {
+          return readFileAsDataURL(f).then(function (u) { return compressImage(u, 1600, 0.8); });
+        }));
+        var r = await requestN8nItems({ text: (document.getElementById("supplierBillText").value || "").trim(), images: urls });
+        addParsedItems(r.items);
+        setMsg("Parsed " + r.items.length + " product line(s) from " + files.length + " picture(s) via n8n (" + r.provider + ").");
+      } catch (err) {
+        setMsg((err && err.message ? err.message : String(err)) + " No item was added.");
+      } finally {
         inp.value = "";
-        renderTable();
-        setMsg(urls.length + " picture(s) added to the bill in English with RMB & PKR.");
-      });
+        setConvertBusy(false);
+      }
     }
 
     function renderPdfSheets() {
@@ -1168,6 +1174,25 @@
       renderPdfSheets();
     }
 
+    async function autoParsePdf(n, hasText) {
+      var txt = (document.getElementById("supplierBillText").value || "").trim();
+      setConvertBusy(true);
+      setMsg(n + " PDF page(s) loaded. Parsing product lines with n8n AI...");
+      try {
+        // Scanned PDFs have no text layer: send the page images instead.
+        var imgs = hasText ? [] : pdfSheetPages.map(function (p) { return p.img; });
+        var r = await requestN8nItems({ text: txt, images: imgs });
+        addParsedItems(r.items);
+        pdfSheetPages = [];
+        renderPdfSheets();
+        setMsg("Parsed " + r.items.length + " product line(s) from the PDF via n8n (" + r.provider + ").");
+      } catch (err) {
+        setMsg((err && err.message ? err.message : String(err)) + " Nothing was added; fix the issue and click 'Convert via n8n AI'.");
+      } finally {
+        setConvertBusy(false);
+      }
+    }
+
     function handlePdfAdd(inp) {
       var f = inp && inp.files && inp.files[0];
       if (!f || !window.pdfjsLib) return;
@@ -1217,7 +1242,7 @@
           }
         }
         renderPdfSheets();
-        setMsg(n + " PDF page(s) loaded. Click 'Convert via n8n AI' to translate to English & calculate PKR, or add pages below.");
+        return autoParsePdf(n, extractedLines.length > 0);
       }).catch(function () {
         setMsg("Could not read this PDF.");
       });
