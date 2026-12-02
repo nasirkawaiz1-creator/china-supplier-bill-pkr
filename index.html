@@ -528,7 +528,18 @@
           })
         });
 
-        var data = await res.json();
+        var raw = await res.text();
+        var data;
+        try {
+          data = raw ? JSON.parse(raw) : {};
+        } catch (parseErr) {
+          if (res.status === 401 || res.status === 403) {
+            setMsg("n8n rejected the credentials (" + res.status + "): " + raw.slice(0, 120) + ". Check that Header Name and Header Secret match the n8n Header Auth credential exactly.");
+          } else {
+            setMsg("n8n returned a non-JSON response (" + res.status + "): " + raw.slice(0, 150));
+          }
+          return;
+        }
         var payload = Array.isArray(data) ? data[0] : data;
 
         if (!res.ok || !payload || payload.success === false) {
