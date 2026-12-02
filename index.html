@@ -48,6 +48,32 @@
       flex-wrap: wrap;
       align-items: center;
     }
+    .view-switcher {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 12px 0;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+    }
+    .view-btn {
+      background: #e5e7eb;
+      color: #111827;
+      border: 1px solid #cbd5e1;
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .view-btn.active {
+      background: #111827;
+      color: #ffffff;
+      border-color: #111827;
+    }
     .rate-bar {
       display: flex;
       flex-wrap: wrap;
@@ -147,6 +173,97 @@
       border: 1px solid #cbd5e1;
       display: block;
       cursor: pointer;
+    }
+    .stock-section {
+      margin-top: 14px;
+    }
+    .stock-summary-card {
+      border: 1px solid #a7f3d0;
+      background: #f0fdf4;
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .stock-badge {
+      background: #059669;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 3px 8px;
+      border-radius: 5px;
+      text-transform: uppercase;
+    }
+    .stock-cards-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+    }
+    .stock-item-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+    .stock-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .stock-card-left {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .stock-card-thumb {
+      width: 58px;
+      height: 48px;
+      object-fit: contain;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f8fafc;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .stock-card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #e5e7eb;
+      font-size: 12px;
+      color: #374151;
+    }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.55);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 18px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    .modal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
     }
     .pdf-sheet-section {
       margin-top: 16px;
@@ -304,7 +421,7 @@
       <div id="printCurrencyNote" class="print-currency-note"></div>
     </div>
 
-    <div id="msgBox" class="msg-box no-print">All items, quantities, cartons, and currency rates are editable. Upload a PDF/bill or paste supplier text and send to n8n Webhook.</div>
+    <div id="msgBox" class="msg-box no-print">All items, quantities, cartons, and currency rates are editable. Upload a PDF/picture or paste supplier text and convert to English + PKR.</div>
 
     <div class="webhook-bar no-print">
       <div style="grid-column: span 2; min-width: 240px;">
@@ -324,18 +441,18 @@
       </div>
       <div style="grid-column: 1 / -1;">
         <label for="supplierBillText">Supplier Bill Text / Extracted Lines (Chinese or English)</label>
-        <textarea id="supplierBillText" rows="3" placeholder="Paste supplier bill text here, or upload a PDF above (PDF text is auto-extracted when available)..."></textarea>
+        <textarea id="supplierBillText" rows="3" placeholder="Paste supplier bill text here, or upload a PDF/picture above..."></textarea>
       </div>
     </div>
 
     <div class="rate-bar no-print">
       <div class="field">
         <label for="clientNameInput">Customer / Bill Name (English)</label>
-        <input id="clientNameInput" type="text" value="Customer Order Bill" oninput="syncHeader()" />
+        <input id="clientNameInput" type="text" value="Customer Order Bill" oninput="syncHeader(); renderStockCards();" />
       </div>
       <div class="field">
         <label for="supplierNameInput">Supplier Name (English)</label>
-        <input id="supplierNameInput" type="text" value="YUDELI - China Supplier" oninput="syncHeader()" />
+        <input id="supplierNameInput" type="text" value="YUDELI - China Supplier" oninput="syncHeader(); renderStockCards();" />
       </div>
       <div class="field">
         <label for="billDateInput">Date</label>
@@ -354,7 +471,13 @@
       <div>Total Pakistan Currency: <span id="grandPkr">0.00</span> PKR</div>
     </div>
 
-    <div style="overflow-x:auto;">
+    <div class="view-switcher no-print">
+      <span style="font-size:12px; font-weight:bold;">View Mode:</span>
+      <button id="btnModeTable" type="button" class="view-btn active" onclick="setDisplayMode('table')">Table View</button>
+      <button id="btnModeStock" type="button" class="view-btn" onclick="setDisplayMode('stock')">STOCK Cards View (with Edit)</button>
+    </div>
+
+    <div id="tableViewWrap" style="overflow-x:auto;">
       <table>
         <thead>
           <tr>
@@ -371,6 +494,22 @@
         </thead>
         <tbody id="rowsBody"></tbody>
       </table>
+    </div>
+
+    <div id="stockViewWrap" class="stock-section no-print" style="display:none;">
+      <div class="stock-summary-card">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="stock-badge">STOCK</span>
+            <strong id="stockSupplierHeading" style="font-size:16px;">YUDELI - China Supplier</strong>
+          </div>
+          <div id="stockSummaryStats" style="margin-top:6px; font-size:13px; color:#065f46; font-weight:bold;">
+            Items (0) • Total Qty: 0 • Total: 0.00 RMB (0.00 PKR)
+          </div>
+        </div>
+        <button type="button" class="btn btn-dark" onclick="addAllStockItemsAction()">Add All Items</button>
+      </div>
+      <div id="stockCardsList" class="stock-cards-list"></div>
     </div>
 
     <div id="pdfSheetSection" class="pdf-sheet-section no-print">
@@ -402,10 +541,49 @@
     </div>
   </div>
 
+  <!-- Edit Item Modal for STOCK Cards -->
+  <div id="stockEditModal" class="modal-backdrop no-print" onclick="if(event.target===this){closeStockEditModal();}">
+    <div class="modal-card">
+      <h3 style="margin:0 0 10px 0;">Edit Stock Item (English)</h3>
+      <div style="margin-bottom:8px;">
+        <label for="modalItemCode">Code</label>
+        <input id="modalItemCode" type="text" />
+      </div>
+      <div style="margin-bottom:8px;">
+        <label for="modalItemName">Item Description (English)</label>
+        <input id="modalItemName" type="text" />
+      </div>
+      <div class="modal-grid">
+        <div>
+          <label for="modalItemCartons">Cartons</label>
+          <input id="modalItemCartons" type="number" step="1" />
+        </div>
+        <div>
+          <label for="modalItemPerCarton">Per Carton</label>
+          <input id="modalItemPerCarton" type="number" step="1" />
+        </div>
+        <div>
+          <label for="modalItemQty">Total Qty</label>
+          <input id="modalItemQty" type="number" step="1" />
+        </div>
+        <div>
+          <label for="modalItemRmb">Unit Price (RMB)</label>
+          <input id="modalItemRmb" type="number" step="0.01" />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button type="button" class="btn btn-dark" onclick="closeStockEditModal()">Cancel</button>
+        <button type="button" class="btn btn-green" onclick="saveStockModalChanges()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     var OWNER_PIN = "1234";
     var pendingNewItemPic = null;
     var activeRowIndex = null;
+    var editingStockIndex = null;
+    var displayMode = "table";
     var pdfSheetPages = [];
 
     var ZH_MAP = {
@@ -469,6 +647,23 @@
       if (el) el.textContent = text;
     }
 
+    function setDisplayMode(mode) {
+      displayMode = mode === "stock" ? "stock" : "table";
+      var tblWrap = document.getElementById("tableViewWrap");
+      var stkWrap = document.getElementById("stockViewWrap");
+      var btnTbl = document.getElementById("btnModeTable");
+      var btnStk = document.getElementById("btnModeStock");
+
+      if (tblWrap) tblWrap.style.display = displayMode === "table" ? "block" : "none";
+      if (stkWrap) stkWrap.style.display = displayMode === "stock" ? "block" : "none";
+      if (btnTbl) btnTbl.className = displayMode === "table" ? "view-btn active" : "view-btn";
+      if (btnStk) btnStk.className = displayMode === "stock" ? "view-btn active" : "view-btn";
+
+      if (displayMode === "stock") {
+        renderStockCards();
+      }
+    }
+
     function saveWebhookConfig() {
       try {
         localStorage.setItem("n8n_bill_webhook_url", document.getElementById("n8nWebhookUrl").value || "");
@@ -501,7 +696,7 @@
         return;
       }
       if (!billText) {
-        setMsg("Please upload a PDF or paste supplier bill text first.");
+        setMsg("Please upload a PDF/picture or paste supplier bill text first.");
         return;
       }
 
@@ -582,7 +777,7 @@
         });
 
         renderTable();
-        setMsg("Converted " + billRows.length + " item(s) via n8n (" + (payload.ai_provider || "AI") + "). Click any picture to replace or add from PDF.");
+        setMsg("Converted " + billRows.length + " item(s) into English via n8n (" + (payload.ai_provider || "AI") + ") with RMB & PKR.");
       } catch (err) {
         setMsg("Failed to connect to n8n Webhook: " + (err && err.message ? err.message : err));
       } finally {
@@ -664,6 +859,109 @@
       document.getElementById("grandRmb").textContent = fmt(totalRmb, 2);
       document.getElementById("grandPkr").textContent = fmt(totalPkr, 2);
       syncHeader();
+      if (displayMode === "stock") {
+        renderStockCards();
+      }
+    }
+
+    function renderStockCards() {
+      var listEl = document.getElementById("stockCardsList");
+      var statsEl = document.getElementById("stockSummaryStats");
+      var supHeadingEl = document.getElementById("stockSupplierHeading");
+      var supInputEl = document.getElementById("supplierNameInput");
+      var rate = parseFloat(document.getElementById("currencyRate").value) || 0;
+
+      if (supHeadingEl) {
+        supHeadingEl.textContent = toEnglish((supInputEl && supInputEl.value) || "China Supplier");
+      }
+
+      var totalQty = 0;
+      var totalRmb = 0;
+      var totalPkr = 0;
+      var html = "";
+
+      for (var i = 0; i < billRows.length; i++) {
+        var r = billRows[i];
+        var qty = Number(r.qty) || 0;
+        var unitRmb = Number(r.unitRmb) || 0;
+        var unitPkr = unitRmb * rate;
+        var lineRmb = qty * unitRmb;
+        var linePkr = lineRmb * rate;
+
+        totalQty += qty;
+        totalRmb += lineRmb;
+        totalPkr += linePkr;
+
+        html += "<div class='stock-item-card'>" +
+          "<div class='stock-card-top'>" +
+          "<div class='stock-card-left'>" +
+          "<img class='stock-card-thumb' src='" + r.img + "' alt='Item' title='Click to change picture' onclick='pickRowPic(" + i + ")' />" +
+          "<div>" +
+          "<div style='font-weight:bold; font-size:14px;'>" + (i + 1) + ". " + esc(r.name) + "</div>" +
+          "<div style='font-size:11px; color:#6b7280; margin-top:2px;'>" + esc(r.code) + "</div>" +
+          "</div>" +
+          "</div>" +
+          "<button type='button' class='view-btn' onclick='openStockEditModal(" + i + ")'>Edit</button>" +
+          "</div>" +
+          "<div class='stock-card-meta'>" +
+          "<span><strong>Qty:</strong> " + qty + "</span>" +
+          "<span><strong>Rate:</strong> " + fmt(unitRmb, 2) + " RMB (" + fmt(unitPkr, 2) + " PKR)</span>" +
+          "<span><strong>Amount:</strong> " + fmt(lineRmb, 2) + " RMB (" + fmt(linePkr, 2) + " PKR)</span>" +
+          "</div>" +
+          "</div>";
+      }
+
+      if (listEl) {
+        listEl.innerHTML = html || "<div style='color:#6b7280; font-size:13px;'>No items yet. Upload a PDF/picture or convert bill text.</div>";
+      }
+      if (statsEl) {
+        statsEl.textContent = "Items (" + billRows.length + ") • Total Qty: " + totalQty + " • Total: " + fmt(totalRmb, 2) + " RMB (" + fmt(totalPkr, 2) + " PKR)";
+      }
+    }
+
+    function openStockEditModal(index) {
+      var r = billRows[index];
+      if (!r) return;
+      editingStockIndex = index;
+      document.getElementById("modalItemCode").value = r.code || "";
+      document.getElementById("modalItemName").value = r.name || "";
+      document.getElementById("modalItemCartons").value = Number(r.cartons) || 0;
+      document.getElementById("modalItemPerCarton").value = Number(r.perCarton) || 0;
+      document.getElementById("modalItemQty").value = Number(r.qty) || 0;
+      document.getElementById("modalItemRmb").value = Number(r.unitRmb) || 0;
+      document.getElementById("stockEditModal").style.display = "flex";
+    }
+
+    function closeStockEditModal() {
+      editingStockIndex = null;
+      document.getElementById("stockEditModal").style.display = "none";
+    }
+
+    function saveStockModalChanges() {
+      if (editingStockIndex === null || !billRows[editingStockIndex]) return;
+      var idx = editingStockIndex;
+      billRows[idx].code = toEnglish((document.getElementById("modalItemCode").value || "").trim() || ("ITEM-" + (idx + 1)));
+      billRows[idx].name = toEnglish((document.getElementById("modalItemName").value || "").trim() || "Item");
+      billRows[idx].cartons = parseFloat(document.getElementById("modalItemCartons").value) || 0;
+      billRows[idx].perCarton = parseFloat(document.getElementById("modalItemPerCarton").value) || 0;
+      billRows[idx].qty = parseFloat(document.getElementById("modalItemQty").value) || 0;
+      billRows[idx].unitRmb = parseFloat(document.getElementById("modalItemRmb").value) || 0;
+      closeStockEditModal();
+      renderTable();
+      setMsg("Updated item #" + (idx + 1) + " (" + billRows[idx].name + ") in English with RMB & PKR.");
+    }
+
+    function addAllStockItemsAction() {
+      if (!billRows.length) {
+        setMsg("No items available in STOCK to add.");
+        return;
+      }
+      var rate = parseFloat(document.getElementById("currencyRate").value) || 0;
+      var totalRmb = 0;
+      for (var i = 0; i < billRows.length; i++) {
+        totalRmb += (Number(billRows[i].qty) || 0) * (Number(billRows[i].unitRmb) || 0);
+      }
+      setMsg(billRows.length + " STOCK item(s) confirmed in bill — Total: " + fmt(totalRmb, 2) + " RMB (" + fmt(totalRmb * rate, 2) + " PKR).");
     }
 
     function renderTable() {
@@ -726,6 +1024,7 @@
       var eng = toEnglish(el.value);
       billRows[i].name = eng;
       el.value = eng;
+      if (displayMode === "stock") renderStockCards();
     }
 
     function deleteRow(i) {
@@ -856,7 +1155,7 @@
       while (pdfSheetPages.length > 0) {
         addSinglePdfPage(0);
       }
-      setMsg("All PDF pages added to bill.");
+      setMsg("All PDF pages added to bill in English with RMB & PKR.");
     }
 
     function deletePendingPage(idx) {
@@ -918,7 +1217,7 @@
           }
         }
         renderPdfSheets();
-        setMsg(n + " PDF page(s) loaded. Click 'Convert via n8n AI' to translate & calculate PKR, or add pages below.");
+        setMsg(n + " PDF page(s) loaded. Click 'Convert via n8n AI' to translate to English & calculate PKR, or add pages below.");
       }).catch(function () {
         setMsg("Could not read this PDF.");
       });
@@ -963,4 +1262,4 @@
     }
   </script>
 </body>
-</html>
+</html> 
