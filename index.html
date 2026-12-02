@@ -694,4 +694,142 @@
       var rateEl = document.getElementById("currencyRate");
       var clientInput = document.getElementById("clientNameInput");
       var supplierInput = document.getElementById("supplierNameInput");
-      var dateInput = document.getElementBy
+      var dateInput = document.getElementById("billDateInput");
+
+      var rate = rateEl ? (parseFloat(rateEl.value) || 0) : 0;
+      var rawTitle = (clientInput && clientInput.value.trim()) ? clientInput.value.trim() : ("Client Bill #" + (savedClientBills.length + 1));
+      var title = toEnglishOnly(rawTitle);
+      var supplier = toEnglishOnly((supplierInput && supplierInput.value.trim()) || "China Supplier");
+      var billDate = (dateInput && dateInput.value) || new Date().toISOString().slice(0, 10);
+
+      var sumRmb = 0;
+      var sumPkr = 0;
+      for (var i = 0; i < billRows.length; i++) {
+        var lineRmb = (Number(billRows[i].qty) || 0) * (Number(billRows[i].unitRmb) || 0);
+        sumRmb += lineRmb;
+        sumPkr += lineRmb * rate;
+      }
+
+      var orderRecord = {
+        id: (!asNew && activeEditingBillId) ? activeEditingBillId : Date.now(),
+        title: title,
+        supplier: supplier,
+        date: billDate,
+        rate: rate,
+        totalRmb: sumRmb,
+        totalPkr: sumPkr,
+        rows: JSON.parse(JSON.stringify(billRows)),
+        pagesLog: addedPagesLog.slice()
+      };
+
+      if (!asNew && activeEditingBillId) {
+        var idx = -1;
+        for (var k = 0; k < savedClientBills.length; k++) {
+          if (savedClientBills[k].id === activeEditingBillId) { idx = k; break; }
+        }
+        if (idx >= 0) savedClientBills[idx] = orderRecord;
+        else savedClientBills.unshift(orderRecord);
+      } else {
+        savedClientBills.unshift(orderRecord);
+      }
+
+      activeEditingBillId = orderRecord.id;
+      if (!persistBillsToStorage()) return;
+      renderSavedBills();
+      setMsg("Saved '" + title + "' (" + fmt(sumPkr, 2) + " PKR).");
+    }
+
+    function loadSavedBill(idx) {
+      var b = savedClientBills[idx];
+      if (!b) return;
+      activeEditingBillId = b.id;
+      billRows = JSON.parse(JSON.stringify(b.rows || []));
+      addedPagesLog = (b.pagesLog || []).slice();
+
+      var cEl = document.getElementById("clientNameInput");
+      var sEl = document.getElementById("supplierNameInput");
+      var dEl = document.getElementById("billDateInput");
+      var rEl = document.getElementById("currencyRate");
+
+      if (cEl) cEl.value = b.title || "";
+      if (sEl) sEl.value = b.supplier || "";
+      if (dEl) dEl.value = b.date || "";
+      if (rEl) rEl.value = fmt(b.rate, 2);
+
+      renderTable();
+      setMsg("Opened bill: " + b.title + " (" + fmt(b.totalPkr, 2) + " PKR).");
+    }
+
+    function deleteSavedBill(idx) {
+      var removed = savedClientBills[idx];
+      if (removed && removed.id === activeEditingBillId) activeEditingBillId = null;
+      savedClientBills.splice(idx, 1);
+      persistBillsToStorage();
+      renderSavedBills();
+      setMsg("Saved bill deleted.");
+    }
+
+    function renderSavedBills() {
+      var box = document.getElementById("savedBillsList");
+      if (!box) return;
+      if (!savedClientBills.length) {
+        box.innerHTML = "No saved bills yet. Click 'Save Bill' above to save the current bill for a client.";
+        return;
+      }
+      var html = "";
+      for (var i = 0; i < savedClientBills.length; i++) {
+        var b = savedClientBills[i];
+        html += "<div class='saved-bill-item'>" +
+          "<div><strong>" + esc(b.title) + "</strong> (" + esc(b.supplier || "Supplier") + " | " + esc(b.date || "-") + ") — " + b.rows.length + " item(s) | " + fmt(b.totalRmb, 2) + " RMB | <span style='color:#065f46;font-weight:bold;'>" + fmt(b.totalPkr, 2) + " PKR</span></div>" +
+          "<div class='no-print'>" +
+          "<button type='button' class='btn btn-green btn-sm' onclick='loadSavedBill(" + i + ")'>Open Bill</button> " +
+          "<button type='button' class='btn btn-red btn-sm' onclick='deleteSavedBill(" + i + ")'>Delete</button>" +
+          "</div></div>";
+      }
+      box.innerHTML = html;
+    }
+
+    function runOrderHistoryCheck() {
+      var qEl = document.getElementById("orderHistorySearch");
+      var outEl = document.getElementById("orderHistoryResults");
+      if (!qEl || !outEl) return;
+      var q = normKey(qEl.value);
+      if (!q) {
+        outEl.innerHTML = "Type a code or item name to check earlier saved orders.";
+        return;
+      }
+      var hits = [];
+      for (var i = 0; i < savedClientBills.length; i++) {
+        var bill = savedClientBills[i];
+        var rows = bill.rows || [];
+        for (var j = 0; j < rows.length; j++) {
+          var item = rows[j];
+          var hay = normKey(item.code) + " " + normKey(item.name);
+          if (hay.indexOf(q) >= 0) {
+            var linePkr = (Number(item.qty) || 0) * (Number(item.unitRmb) || 0) * (Number(bill.rate) || 0);
+            hits.push(
+              "<div class='saved-bill-item'>" +
+              "<div><strong>" + esc(item.code) + " — " + esc(item.name) + "</strong> | Ordered in <strong>" + esc(bill.title) + "</strong> on " + esc(bill.date || "-") + " | Qty: " + (item.qty || 0) + " | RMB: " + fmt(item.unitRmb, 2) + " | Rate: " + fmt(bill.rate, 2) + " | <span style='color:#065f46;font-weight:bold;'>PKR: " + fmt(linePkr, 2) + "</span></div>" +
+              "</div>"
+            );
+          }
+        }
+      }
+      outEl.innerHTML = hits.length ? hits.join("") : "No earlier saved orders found matching '" + esc(qEl.value) + "'.";
+    }
+
+    function prepareAndPrint() {
+      var cEl = document.getElementById("clientNameInput");
+      var sEl = document.getElementById("supplierNameInput");
+      var dEl = document.getElementById("billDateInput");
+      var rEl = document.getElementById("currencyRate");
+
+      document.getElementById("printBillTitle").textContent = (cEl && cEl.value.trim()) || "Client Bill";
+      document.getElementById("printSupplierName").textContent = (sEl && sEl.value.trim()) || "Supplier";
+      document.getElementById("printBillDate").textContent = (dEl && dEl.value) || new Date().toISOString().slice(0, 10);
+      document.getElementById("printRateVal").textContent = fmt(rEl ? rEl.value : 21.5, 2);
+      window.print();
+    }
+  </script>
+</body>
+</html>
