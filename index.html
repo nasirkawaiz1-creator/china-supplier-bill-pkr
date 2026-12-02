@@ -221,7 +221,7 @@
     <p style="font-size:13px; color:#4b5563;">Enter owner PIN to open China supplier stock, RMB rate &amp; PKR sheet.</p>
     <div style="text-align:left; margin-top:14px;">
       <label for="ownerPinInput">Owner PIN</label>
-      <input id="ownerPinInput" type="password" placeholder="Default PIN: 1234" onkeydown="if(event.key==='Enter') unlockOwner();" />
+      <input id="ownerPinInput" type="password" value="1234" placeholder="Default PIN: 1234" onkeydown="if(event.key==='Enter'){ event.preventDefault(); unlockOwner(); }" />
     </div>
     <button type="button" class="btn" style="width:100%; margin-top:12px;" onclick="unlockOwner()">Login to System</button>
     <div id="lockErr" class="err-text"></div>
@@ -368,34 +368,57 @@
       return out || "Supplier Item";
     }
 
+    function setUnlockedUI(isUnlocked) {
+      var lockEl = document.getElementById("ownerLockScreen");
+      var appEl = document.getElementById("ownerAppScreen");
+      if (lockEl) lockEl.style.display = isUnlocked ? "none" : "block";
+      if (appEl) appEl.style.display = isUnlocked ? "block" : "none";
+    }
+
     function applyAuthState() {
-      var unlocked = sessionStorage.getItem(AUTH_KEY) === "1";
-      document.getElementById("ownerLockScreen").style.display = unlocked ? "none" : "block";
-      document.getElementById("ownerAppScreen").style.display = unlocked ? "block" : "none";
+      var unlocked = false;
+      try {
+        unlocked = sessionStorage.getItem(AUTH_KEY) === "1" || localStorage.getItem(AUTH_KEY) === "1";
+      } catch (e) {
+        unlocked = false;
+      }
+      setUnlockedUI(unlocked);
     }
 
     function unlockOwner() {
-      var entered = document.getElementById("ownerPinInput").value.trim();
+      var pinInput = document.getElementById("ownerPinInput");
+      var errEl = document.getElementById("lockErr");
+      var entered = pinInput ? String(pinInput.value || "").trim() : "";
+
       if (entered === OWNER_PIN) {
-        sessionStorage.setItem(AUTH_KEY, "1");
-        document.getElementById("lockErr").textContent = "";
-        document.getElementById("ownerPinInput").value = "";
-        applyAuthState();
-        renderTable();
+        try {
+          sessionStorage.setItem(AUTH_KEY, "1");
+          localStorage.setItem(AUTH_KEY, "1");
+        } catch (e) {}
+        if (errEl) errEl.textContent = "";
+        setUnlockedUI(true);
+        try {
+          renderTable();
+        } catch (e) {}
       } else {
-        document.getElementById("lockErr").textContent = "Wrong PIN.";
+        if (errEl) errEl.textContent = "Wrong PIN. Use 1234.";
       }
     }
 
     function lockOwner() {
-      sessionStorage.removeItem(AUTH_KEY);
-      applyAuthState();
+      try {
+        sessionStorage.removeItem(AUTH_KEY);
+        localStorage.removeItem(AUTH_KEY);
+      } catch (e) {}
+      setUnlockedUI(false);
     }
 
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc =
-        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    }
+    try {
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      }
+    } catch (e) {}
 
     function makeBoxPic(label) {
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84">' +
@@ -453,7 +476,8 @@
     var activeRowIndex = null;
 
     function setMsg(text) {
-      document.getElementById("msgBox").textContent = text;
+      var el = document.getElementById("msgBox");
+      if (el) el.textContent = text;
     }
 
     function fmt(n, d) {
@@ -465,6 +489,7 @@
 
     function renderAddedLog() {
       var el = document.getElementById("addedPagesText");
+      if (!el) return;
       if (!addedPagesLog.length) {
         el.textContent = "None yet";
       } else {
@@ -472,119 +497,4 @@
       }
     }
 
-    function saveStock() {
-      try {
-        localStorage.setItem(STOCK_STORAGE_KEY, JSON.stringify(billRows));
-        localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(addedPagesLog));
-        setMsg("Stock & added PDF page record saved.");
-      } catch (e) {
-        setMsg("Stock updated in sheet.");
-      }
-    }
-
-    function recalcTotalsOnly() {
-      var rate = parseFloat(document.getElementById("currencyRate").value) || 0;
-      var sumRmb = 0;
-      var sumPkr = 0;
-      var trs = document.querySelectorAll("#rowsBody tr");
-
-      for (var i = 0; i < billRows.length; i++) {
-        var row = billRows[i];
-        var unitRmb = Number(row.unitRmb) || 0;
-        var unitPkr = unitRmb * rate;
-        var lineRmb = (Number(row.qty) || 0) * unitRmb;
-        var linePkr = lineRmb * rate;
-
-        sumRmb += lineRmb;
-        sumPkr += linePkr;
-
-        var tr = trs[i];
-        if (tr) {
-          tr.querySelector(".cell-tot-pkr").textContent = fmt(linePkr, 2) + " PKR";
-          tr.querySelector(".cell-unit-pkr").textContent = fmt(unitPkr, 2) + " PKR";
-          tr.querySelector(".cell-rate").textContent = fmt(rate, 2);
-          tr.querySelector(".cell-tot-rmb").textContent = fmt(lineRmb, 2) + " RMB";
-        }
-      }
-
-      document.getElementById("grandPkr").textContent = fmt(sumPkr, 2);
-      document.getElementById("activeRateText").textContent = fmt(rate, 2);
-      document.getElementById("grandRmb").textContent = fmt(sumRmb, 2);
-    }
-
-    function renderPdfSheets() {
-      var sec = document.getElementById("pdfSheetSection");
-      var grid = document.getElementById("pdfSheetGrid");
-      if (!pdfSheetPages.length) {
-        sec.style.display = "none";
-        grid.innerHTML = "";
-        return;
-      }
-      sec.style.display = "block";
-      var html = "";
-      for (var i = 0; i < pdfSheetPages.length; i++) {
-        var englishTitle = toEnglishOnly(pdfSheetPages[i].title);
-        html += "<div class='pdf-sheet-card'>" +
-          "<img src='" + pdfSheetPages[i].img + "' alt='Page " + (i + 1) + "' />" +
-          "<div style='display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px;'>" +
-          "<span style='font-size:12px; font-weight:bold;'>" + englishTitle + "</span>" +
-          "<div class='no-print'>" +
-          "<button type='button' class='btn btn-green btn-sm' onclick='moveSinglePdfPageToStock(" + i + ")'>Add to Stock</button> " +
-          "<button type='button' class='btn btn-red btn-sm' onclick='deleteSinglePdfPage(" + i + ")'>Delete</button>" +
-          "</div></div></div>";
-      }
-      grid.innerHTML = html;
-    }
-
-    function moveSinglePdfPageToStock(idx) {
-      var pageObj = pdfSheetPages[idx];
-      if (!pageObj) return;
-      var englishTitle = toEnglishOnly(pageObj.title);
-      var codeNum = billRows.length + 1;
-      billRows.push({
-        code: "CN-" + codeNum,
-        name: englishTitle,
-        qty: 1,
-        unitRmb: 0,
-        img: pageObj.img
-      });
-      addedPagesLog.push(englishTitle);
-      pdfSheetPages.splice(idx, 1);
-      renderAddedLog();
-      renderTable();
-      saveStock();
-      setMsg("Moved '" + englishTitle + "' to Stock & record. Hidden from pending PDF pages.");
-    }
-
-    function addAllPdfPagesToStock() {
-      if (!pdfSheetPages.length) {
-        setMsg("No pending PDF pages to add.");
-        return;
-      }
-      var count = pdfSheetPages.length;
-      while (pdfSheetPages.length > 0) {
-        moveSinglePdfPageToStock(0);
-      }
-      setMsg(count + " PDF page(s) moved into Stock & record. Pending list is now clear.");
-    }
-
-    function renderTable() {
-      var rate = parseFloat(document.getElementById("currencyRate").value) || 0;
-      var tbody = document.getElementById("rowsBody");
-      var html = "";
-
-      for (var i = 0; i < billRows.length; i++) {
-        var row = billRows[i];
-        row.name = toEnglishOnly(row.name);
-        var unitRmb = Number(row.unitRmb) || 0;
-        var unitPkr = unitRmb * rate;
-        var lineRmb = (Number(row.qty) || 0) * unitRmb;
-        var linePkr = lineRmb * rate;
-        var safeName = String(row.name || "").replace(/"/g, "&quot;");
-
-        html += "<tr>" +
-          "<td><strong>" + toEnglishOnly(row.code) + "</strong></td>" +
-          "<td><img class='thumb' src='" + row.img + "' alt='" + row.code + "' />" +
-          "<div class='no-print'>" +
-          "<button type='button' class='btn btn-dark btn-sm' onclick='openRowPic(" + i + ")'>Pic</button> " +
-          "<button type='button' class='btn btn-red btn-sm
+    function saveStock
