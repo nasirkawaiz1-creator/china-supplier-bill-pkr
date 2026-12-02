@@ -289,4 +289,218 @@
       { code: "MD-5",  name: "F69-500ML Oil Pot",                   qty: 350, unitRmb: 1.70, img: PRODUCT_PICS["MD-5"] },
       { code: "MD-6",  name: "F69-400ML Glass Water Cup (Model 2)", qty: 700, unitRmb: 3.10, img: PRODUCT_PICS["MD-6"] },
       { code: "MD-7",  name: "HY49482-PP-110g",                     qty: 864, unitRmb: 3.10, img: PRODUCT_PICS["MD-7"] },
-      { code: "MD-
+      { code: "MD-8",  name: "Z32-8001 Aroma Bead Night Light",     qty: 432, unitRmb: 2.80, img: PRODUCT_PICS["MD-8"] },
+      { code: "MD-9",  name: "Egg-Bottle Aroma Bead Night Light",   qty: 432, unitRmb: 2.50, img: PRODUCT_PICS["MD-9"] },
+      { code: "MD-10", name: "F69 Glass Water Cup",                 qty: 280, unitRmb: 2.55, img: PRODUCT_PICS["MD-10"] },
+      { code: "MD-11", name: "G8-Straw Hat Oil Spray Bottle 150ML", qty: 480, unitRmb: 1.70, img: PRODUCT_PICS["MD-11"] },
+      { code: "MD-12", name: "A-88 Water Cup 1000ML",               qty: 480, unitRmb: 3.10, img: PRODUCT_PICS["MD-12"] },
+      { code: "MD-13", name: "A-87-700ML Water Cup",                qty: 720, unitRmb: 2.70, img: PRODUCT_PICS["MD-13"] },
+      { code: "MD-14", name: "M10-8804 Plastic Water Cup",          qty: 500, unitRmb: 2.70, img: PRODUCT_PICS["MD-14"] },
+      { code: "MD-15", name: "M10-8808-450ML Square Cup",           qty: 200, unitRmb: 2.00, img: PRODUCT_PICS["MD-15"] },
+      { code: "MD-16", name: "HOME R7-972 Adhesive Hook",           qty: 160, unitRmb: 1.60, img: PRODUCT_PICS["MD-16"] }
+    ];
+
+    let pendingNewItemPic = null;
+    let activeRowPicIndex = null;
+
+    function showNote(msg) {
+      const el = document.getElementById("noteBar");
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    function fmt(n, d = 2) {
+      return Number(n || 0).toLocaleString("en-US", {
+        minimumFractionDigits: d,
+        maximumFractionDigits: d
+      });
+    }
+
+    function renderTable() {
+      const rate = parseFloat(document.getElementById("currencyRate").value || 0);
+      const tbody = document.getElementById("rowsBody");
+      tbody.innerHTML = "";
+
+      let sumRmb = 0;
+      let sumPkr = 0;
+
+      billRows.forEach((row, idx) => {
+        const lineRmb = Number(row.qty || 0) * Number(row.unitRmb || 0);
+        const linePkr = lineRmb * rate;
+        sumRmb += lineRmb;
+        sumPkr += linePkr;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${row.code}</strong></td>
+          <td>
+            <img class="thumb" src="${row.img || fallbackPic(row.code)}" alt="${row.code}" onerror="this.onerror=null;this.src='${fallbackPic(row.code)}';" />
+            <button type="button" class="btn btn-dark btn-sm no-print" onclick="pickRowPic(${idx})">Pic</button>
+          </td>
+          <td>${row.name}</td>
+          <td>${fmt(row.qty, 0)}</td>
+          <td>${fmt(row.unitRmb, 2)} RMB</td>
+          <td><strong>${fmt(lineRmb, 2)} RMB</strong></td>
+          <td><strong>${fmt(rate, 2)}</strong></td>
+          <td><strong>${fmt(linePkr, 2)} PKR</strong></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("grandRmb").textContent = fmt(sumRmb, 2);
+      document.getElementById("activeRateText").textContent = fmt(rate, 2);
+      document.getElementById("grandPkr").textContent = fmt(sumPkr, 2);
+    }
+
+    window.pickRowPic = function (idx) {
+      activeRowPicIndex = idx;
+      document.getElementById("rowPicInput").click();
+    };
+
+    document.getElementById("rowPicInput").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || activeRowPicIndex === null) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        billRows[activeRowPicIndex].img = reader.result;
+        activeRowPicIndex = null;
+        renderTable();
+      };
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("newItemPicBtn").addEventListener("click", () => {
+      document.getElementById("newItemPicInput").click();
+    });
+
+    document.getElementById("newItemPicInput").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingNewItemPic = reader.result;
+        document.getElementById("newItemPicBtn").textContent = "Pic Ready ✓";
+      };
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("currencyRate").addEventListener("input", renderTable);
+
+    document.getElementById("applyRateBtn").addEventListener("click", () => {
+      const newRateVal = parseFloat(document.getElementById("quickAddRate").value);
+      if (!isNaN(newRateVal) && newRateVal > 0) {
+        document.getElementById("currencyRate").value = newRateVal;
+        document.getElementById("quickAddRate").value = "";
+        renderTable();
+      }
+    });
+
+    document.getElementById("addItemBtn").addEventListener("click", () => {
+      const code = (document.getElementById("itemCode").value || `MD-${billRows.length + 1}`).trim();
+      const name = (document.getElementById("itemName").value || "New Supplier Item").trim();
+      const qty = parseFloat(document.getElementById("itemQty").value || 1);
+      const unitRmb = parseFloat(document.getElementById("itemRmb").value || 0);
+
+      billRows.push({
+        code,
+        name,
+        qty,
+        unitRmb,
+        img: pendingNewItemPic || fallbackPic(code)
+      });
+      pendingNewItemPic = null;
+      document.getElementById("newItemPicBtn").textContent = "Select Item Pic";
+      document.getElementById("itemCode").value = "";
+      document.getElementById("itemName").value = "";
+      renderTable();
+    });
+
+    document.getElementById("photoBtn").addEventListener("click", () => {
+      document.getElementById("photoInput").click();
+    });
+
+    document.getElementById("photoInput").addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          billRows.push({
+            code: `PIC-${billRows.length + 1}`,
+            name: file.name || "Product Photo",
+            qty: 1,
+            unitRmb: 0,
+            img: reader.result
+          });
+          renderTable();
+        };
+        reader.readAsDataURL(file);
+      });
+      e.target.value = "";
+    });
+
+    document.getElementById("addPdfBtn").addEventListener("click", () => {
+      document.getElementById("pdfInput").click();
+    });
+
+    document.getElementById("pdfInput").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const pagesBox = document.getElementById("pdfPagesBox");
+      pagesBox.innerHTML = "";
+
+      try {
+        if (!window.pdfjsLib) {
+          showNote("PDF viewer library could not load. Use + Add Picture or Pic button on rows.");
+          return;
+        }
+        const arrayBuf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuf }).promise;
+        const pageImgs = [];
+
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const viewport = page.getViewport({ scale: 1.0 });
+          const canvas = document.createElement("canvas");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext("2d");
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          const imgDataUrl = canvas.toDataURL("image/jpeg", 0.8);
+          pageImgs.push(imgDataUrl);
+
+          const card = document.createElement("div");
+          card.className = "pdf-page-card";
+          card.innerHTML = `<img src="${imgDataUrl}" alt="Page ${p}" /><div>PDF Page ${p}</div>`;
+          pagesBox.appendChild(card);
+        }
+
+        // Attach rendered PDF page image to rows that don't have a real photo yet
+        if (pageImgs.length > 0) {
+          billRows = billRows.map((row, i) => {
+            if (!row.img || row.img.startsWith("data:image/svg+xml")) {
+              return { ...row, img: pageImgs[i % pageImgs.length] };
+            }
+            return row;
+          });
+          renderTable();
+          showNote(`PDF "${file.name}" (${pdf.numPages} page(s)) loaded and attached to items. You can also click "Pic" on any row to set a close-up product photo.`);
+        }
+      } catch (err) {
+        showNote("Could not read PDF automatically: " + err.message + ". Use + Add Picture or row Pic button.");
+      }
+
+      e.target.value = "";
+    });
+
+    document.getElementById("pdfBtn").addEventListener("click", () => {
+      window.print();
+    });
+
+    renderTable();
+  </script>
+</body>
+</html>
