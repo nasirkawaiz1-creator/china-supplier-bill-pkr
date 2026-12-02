@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Supplier Bill — Add Item, Pic, PDF &amp; Rate</title>
+  <title>Owner Bill &amp; PDF — English, Pictures, Pricing &amp; Download</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -13,12 +14,22 @@
       color: #111827;
     }
     .container {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: auto;
       background: #ffffff;
       border-radius: 12px;
       padding: 22px;
       box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+    }
+    .lock-card {
+      max-width: 420px;
+      margin: 60px auto;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+      text-align: center;
     }
     h1 {
       margin: 0;
@@ -80,8 +91,10 @@
     .btn-green:hover { background: #047857; }
     .btn-dark { background: #374151; }
     .btn-dark:hover { background: #1f2937; }
+    .btn-red { background: #dc2626; }
+    .btn-red:hover { background: #b91c1c; }
     .btn-sm {
-      padding: 4px 8px;
+      padding: 4px 7px;
       font-size: 11px;
       margin-top: 4px;
       display: inline-block;
@@ -102,12 +115,41 @@
       background: #1f2937;
       color: #ffffff;
     }
+    .pkr-highlight {
+      color: #065f46;
+      background: #ecfdf5;
+    }
     .thumb {
-      width: 64px;
-      height: 64px;
+      width: 68px;
+      height: 68px;
       object-fit: cover;
       border-radius: 6px;
       border: 1px solid #cbd5e1;
+      display: block;
+    }
+    .pdf-sheet-section {
+      margin-top: 16px;
+      padding: 12px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      display: none;
+    }
+    .pdf-sheet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .pdf-sheet-card {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .pdf-sheet-card img {
+      width: 100%;
+      border-radius: 6px;
       display: block;
     }
     .add-box {
@@ -146,6 +188,13 @@
       font-weight: bold;
       color: #065f46;
     }
+    .err-text {
+      color: #dc2626;
+      font-size: 12px;
+      font-weight: bold;
+      margin-top: 8px;
+      min-height: 16px;
+    }
     @media print {
       body { background: #ffffff; padding: 0; }
       .container { box-shadow: none; max-width: 100%; padding: 6px; }
@@ -156,9 +205,20 @@
   </style>
 </head>
 <body>
-  <div class="container">
+  <div id="ownerLockScreen" class="lock-card">
+    <h2 style="margin-top:0;">POS / Owner Login</h2>
+    <p style="font-size:13px; color:#4b5563;">Enter owner PIN to open PDF pricing &amp; English sheet.</p>
+    <div style="text-align:left; margin-top:14px;">
+      <label for="ownerPinInput">Owner PIN</label>
+      <input id="ownerPinInput" type="password" placeholder="Default PIN: 1234" onkeydown="if(event.key==='Enter') unlockOwner();" />
+    </div>
+    <button type="button" class="btn" style="width:100%; margin-top:12px;" onclick="unlockOwner()">Login to System</button>
+    <div id="lockErr" class="err-text"></div>
+  </div>
+
+  <div id="ownerAppScreen" class="container" style="display:none;">
     <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; align-items:center;">
-      <h1>Supplier Bill — Add Item, Pic, PDF &amp; Rate</h1>
+      <h1>Supplier PDF &amp; Pictures — English, Pricing &amp; Download</h1>
       <div class="top-actions no-print">
         <button type="button" class="btn btn-dark" onclick="document.getElementById('pdfInput').click()">+ Add PDF</button>
         <input id="pdfInput" type="file" accept="application/pdf,.pdf" style="display:none" onchange="handlePdfAdd(this)" />
@@ -168,24 +228,32 @@
 
         <input id="rowPicInput" type="file" accept="image/*" style="display:none" onchange="handleRowPicChange(this)" />
 
+        <button type="button" class="btn btn-red" onclick="clearAllBill()">Delete All</button>
         <button type="button" class="btn btn-green" onclick="window.print()">Download PDF</button>
+        <button type="button" class="btn btn-dark" onclick="lockOwner()">Logout</button>
       </div>
     </div>
 
-    <div id="msgBox" class="msg-box no-print">Ready — Add item, picture, PDF, or rate anytime.</div>
+    <div id="msgBox" class="msg-box no-print">English output active. Edit pricing, add pictures/PDF, or download PDF.</div>
 
     <div class="rate-bar no-print">
       <div class="field">
-        <label for="currencyRate">Currency Rate (1 RMB = PKR)</label>
-        <input id="currencyRate" type="number" step="0.01" value="31.50" oninput="recalcTotalsOnly()" />
+        <label for="currencyRate">Current Rate (1 RMB = PKR — Editable)</label>
+        <input id="currencyRate" type="number" step="0.01" value="21.50" oninput="recalcTotalsOnly()" />
       </div>
       <div class="field">
-        <label for="quickAddRate">Add / Apply New Rate</label>
-        <input id="quickAddRate" type="number" step="0.01" placeholder="Enter rate e.g. 38.50" />
+        <label for="quickAddRate">Add / Change Rate</label>
+        <input id="quickAddRate" type="number" step="0.01" placeholder="Enter new rate e.g. 22.00" />
       </div>
       <div>
         <button type="button" class="btn" onclick="applyNewRate()">+ Add Rate</button>
       </div>
+    </div>
+
+    <div class="total-line">
+      <div>Total PKR (First): <span id="grandPkr">0.00</span> PKR</div>
+      <div>Current Rate: <span id="activeRateText">21.50</span></div>
+      <div>Total RMB: <span id="grandRmb">0.00</span> RMB</div>
     </div>
 
     <table>
@@ -194,31 +262,34 @@
           <th>Code</th>
           <th>Picture</th>
           <th>Item (English)</th>
+          <th>Total (PKR)</th>
+          <th>Rate</th>
           <th>Qty</th>
           <th>Unit (RMB)</th>
           <th>Total (RMB)</th>
-          <th>Rate</th>
-          <th>Total (PKR)</th>
+          <th class="no-print">Delete</th>
         </tr>
       </thead>
       <tbody id="rowsBody"></tbody>
     </table>
 
-    <div class="total-line">
-      <div>Total RMB: <span id="grandRmb">0.00</span> RMB</div>
-      <div>Active Rate: <span id="activeRateText">31.50</span></div>
-      <div>Total PKR: <span id="grandPkr">0.00</span> PKR</div>
+    <div id="pdfSheetSection" class="pdf-sheet-section">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <strong>Attached PDF Pages (English — Included in Download PDF)</strong>
+        <button type="button" class="btn btn-red btn-sm no-print" onclick="deletePdfSheets()">Delete PDF Pages</button>
+      </div>
+      <div id="pdfSheetGrid" class="pdf-sheet-grid"></div>
     </div>
 
     <div class="add-box no-print">
-      <strong>+ Add New Item to Bill</strong>
+      <strong>+ Add New Item / Pricing</strong>
       <div class="add-grid">
         <div>
           <label for="itemCode">Code</label>
           <input id="itemCode" type="text" placeholder="MD-17" />
         </div>
         <div>
-          <label for="itemName">Item Name</label>
+          <label for="itemName">Item Name (English)</label>
           <input id="itemName" type="text" placeholder="Glass Cup 400ML" />
         </div>
         <div>
@@ -241,11 +312,75 @@
   </div>
 
   <script>
+    var OWNER_PIN = "1234";
+    var AUTH_KEY = "owner_bill_unlocked_v1";
+
+    var ZH_MAP = {
+      "玻璃杯": "Glass Cup",
+      "玻璃水杯": "Glass Water Cup",
+      "水杯": "Water Cup",
+      "塑料杯": "Plastic Water Cup",
+      "方形杯": "Square Cup",
+      "油壶": "Oil Pot",
+      "喷雾瓶": "Oil Spray Bottle",
+      "夜灯": "Night Light",
+      "香薰": "Aroma Bead",
+      "挂钩": "Adhesive Hook",
+      "送货清单": "Delivery Sheet",
+      "客户": "Customer",
+      "巴基斯坦": "Pakistan",
+      "单价": "Unit Price",
+      "数量": "Qty",
+      "金额": "Amount",
+      "合计": "Total",
+      "品名": "Item",
+      "型号": "Model"
+    };
+
+    function toEnglishOnly(text) {
+      var out = String(text || "");
+      Object.keys(ZH_MAP).forEach(function (zh) {
+        out = out.split(zh).join(ZH_MAP[zh]);
+      });
+      // Replace any remaining CJK characters with English "Product" so no Chinese text stays
+      out = out.replace(/[\u4e00-\u9fff\u3400-\u4dbf]+/g, " Product ").replace(/\s+/g, " ").trim();
+      return out || "Product Item";
+    }
+
+    function applyAuthState() {
+      var unlocked = sessionStorage.getItem(AUTH_KEY) === "1";
+      document.getElementById("ownerLockScreen").style.display = unlocked ? "none" : "block";
+      document.getElementById("ownerAppScreen").style.display = unlocked ? "block" : "none";
+    }
+
+    function unlockOwner() {
+      var entered = document.getElementById("ownerPinInput").value.trim();
+      if (entered === OWNER_PIN) {
+        sessionStorage.setItem(AUTH_KEY, "1");
+        document.getElementById("lockErr").textContent = "";
+        document.getElementById("ownerPinInput").value = "";
+        applyAuthState();
+        renderTable();
+      } else {
+        document.getElementById("lockErr").textContent = "Wrong PIN.";
+      }
+    }
+
+    function lockOwner() {
+      sessionStorage.removeItem(AUTH_KEY);
+      applyAuthState();
+    }
+
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
     function makeBoxPic(label) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84">
-        <rect width="84" height="84" rx="8" fill="#e2e8f0" stroke="#94a3b8"/>
-        <text x="42" y="45" font-family="Arial" font-size="11" font-weight="bold" fill="#1e293b" text-anchor="middle">${label}</text>
-      </svg>`;
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84">' +
+        '<rect width="84" height="84" rx="8" fill="#e2e8f0" stroke="#94a3b8"/>' +
+        '<text x="42" y="45" font-family="Arial" font-size="11" font-weight="bold" fill="#1e293b" text-anchor="middle">' + label + '</text>' +
+        '</svg>';
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
 
@@ -268,6 +403,7 @@
       { code: "MD-16", name: "HOME R7-972 Adhesive Hook",           qty: 160, unitRmb: 1.60, img: makeBoxPic("MD-16") }
     ];
 
+    var pdfSheetPages = [];
     var pendingNewItemPic = null;
     var activeRowIndex = null;
 
@@ -297,15 +433,36 @@
 
         var tr = trs[i];
         if (tr) {
-          tr.querySelector(".cell-tot-rmb").textContent = fmt(lineRmb, 2) + " RMB";
-          tr.querySelector(".cell-rate").textContent = fmt(rate, 2);
           tr.querySelector(".cell-tot-pkr").textContent = fmt(linePkr, 2) + " PKR";
+          tr.querySelector(".cell-rate").textContent = fmt(rate, 2);
+          tr.querySelector(".cell-tot-rmb").textContent = fmt(lineRmb, 2) + " RMB";
         }
       }
 
-      document.getElementById("grandRmb").textContent = fmt(sumRmb, 2);
-      document.getElementById("activeRateText").textContent = fmt(rate, 2);
       document.getElementById("grandPkr").textContent = fmt(sumPkr, 2);
+      document.getElementById("activeRateText").textContent = fmt(rate, 2);
+      document.getElementById("grandRmb").textContent = fmt(sumRmb, 2);
+    }
+
+    function renderPdfSheets() {
+      var sec = document.getElementById("pdfSheetSection");
+      var grid = document.getElementById("pdfSheetGrid");
+      if (!pdfSheetPages.length) {
+        sec.style.display = "none";
+        grid.innerHTML = "";
+        return;
+      }
+      sec.style.display = "block";
+      var html = "";
+      for (var i = 0; i < pdfSheetPages.length; i++) {
+        html += "<div class='pdf-sheet-card'>" +
+          "<img src='" + pdfSheetPages[i].img + "' alt='Page " + (i + 1) + "' />" +
+          "<div style='display:flex; justify-content:space-between; align-items:center; margin-top:6px;'>" +
+          "<span style='font-size:12px; font-weight:bold;'>" + toEnglishOnly(pdfSheetPages[i].title) + "</span>" +
+          "<button type='button' class='btn btn-red btn-sm no-print' onclick='deleteSinglePdfPage(" + i + ")'>Delete</button>" +
+          "</div></div>";
+      }
+      grid.innerHTML = html;
     }
 
     function renderTable() {
@@ -315,25 +472,64 @@
 
       for (var i = 0; i < billRows.length; i++) {
         var row = billRows[i];
+        row.name = toEnglishOnly(row.name);
         var lineRmb = (Number(row.qty) || 0) * (Number(row.unitRmb) || 0);
         var linePkr = lineRmb * rate;
         var safeName = String(row.name || "").replace(/"/g, "&quot;");
 
         html += "<tr>" +
-          "<td><strong>" + row.code + "</strong></td>" +
+          "<td><strong>" + toEnglishOnly(row.code) + "</strong></td>" +
           "<td><img class='thumb' src='" + row.img + "' alt='" + row.code + "' />" +
-          "<button type='button' class='btn btn-dark btn-sm no-print' onclick='openRowPic(" + i + ")'>Pic</button></td>" +
-          "<td><input class='cell-input' type='text' value=\"" + safeName + "\" oninput='billRows[" + i + "].name=this.value' /></td>" +
+          "<div class='no-print'>" +
+          "<button type='button' class='btn btn-dark btn-sm' onclick='openRowPic(" + i + ")'>Pic</button> " +
+          "<button type='button' class='btn btn-red btn-sm' onclick='deleteRowPic(" + i + ")'>Del Pic</button>" +
+          "</div></td>" +
+          "<td><input class='cell-input' type='text' value=\"" + safeName + "\" oninput='billRows[" + i + "].name=toEnglishOnly(this.value)' /></td>" +
+          "<td class='pkr-highlight'><strong class='cell-tot-pkr'>" + fmt(linePkr, 2) + " PKR</strong></td>" +
+          "<td><strong class='cell-rate'>" + fmt(rate, 2) + "</strong></td>" +
           "<td><input class='cell-input' type='number' step='1' value='" + row.qty + "' oninput='billRows[" + i + "].qty=parseFloat(this.value)||0;recalcTotalsOnly();' /></td>" +
           "<td><input class='cell-input' type='number' step='0.01' value='" + row.unitRmb + "' oninput='billRows[" + i + "].unitRmb=parseFloat(this.value)||0;recalcTotalsOnly();' /></td>" +
           "<td><strong class='cell-tot-rmb'>" + fmt(lineRmb, 2) + " RMB</strong></td>" +
-          "<td><strong class='cell-rate'>" + fmt(rate, 2) + "</strong></td>" +
-          "<td><strong class='cell-tot-pkr'>" + fmt(linePkr, 2) + " PKR</strong></td>" +
+          "<td class='no-print'><button type='button' class='btn btn-red btn-sm' onclick='deleteRow(" + i + ")'>Delete</button></td>" +
           "</tr>";
       }
 
       tbody.innerHTML = html;
       recalcTotalsOnly();
+      renderPdfSheets();
+    }
+
+    function deleteRow(idx) {
+      var removed = billRows[idx] ? billRows[idx].code : "";
+      billRows.splice(idx, 1);
+      renderTable();
+      setMsg("Deleted row: " + removed);
+    }
+
+    function deleteRowPic(idx) {
+      if (!billRows[idx]) return;
+      billRows[idx].img = makeBoxPic(billRows[idx].code);
+      renderTable();
+      setMsg("Picture removed for " + billRows[idx].code + ".");
+    }
+
+    function deleteSinglePdfPage(idx) {
+      pdfSheetPages.splice(idx, 1);
+      renderPdfSheets();
+      setMsg("PDF page deleted.");
+    }
+
+    function deletePdfSheets() {
+      pdfSheetPages = [];
+      renderPdfSheets();
+      setMsg("All PDF pages deleted.");
+    }
+
+    function clearAllBill() {
+      billRows = [];
+      pdfSheetPages = [];
+      renderTable();
+      setMsg("All cleared. Add new item, picture, or PDF.");
     }
 
     function applyNewRate() {
@@ -342,7 +538,7 @@
         document.getElementById("currencyRate").value = val;
         document.getElementById("quickAddRate").value = "";
         recalcTotalsOnly();
-        setMsg("Rate updated to " + fmt(val, 2));
+        setMsg("Rate changed to " + fmt(val, 2) + " PKR.");
       }
     }
 
@@ -359,7 +555,7 @@
         billRows[activeRowIndex].img = ev.target.result;
         activeRowIndex = null;
         renderTable();
-        setMsg("Row picture added.");
+        setMsg("Picture updated.");
       };
       reader.readAsDataURL(file);
       input.value = "";
@@ -380,9 +576,9 @@
 
     function addNewItem() {
       var codeVal = document.getElementById("itemCode").value.trim();
-      var code = codeVal || ("MD-" + (billRows.length + 1));
+      var code = toEnglishOnly(codeVal || ("MD-" + (billRows.length + 1)));
       var nameVal = document.getElementById("itemName").value.trim();
-      var name = nameVal || "Added Item";
+      var name = toEnglishOnly(nameVal || "Added Item");
       var qty = parseFloat(document.getElementById("itemQty").value) || 1;
       var unitRmb = parseFloat(document.getElementById("itemRmb").value) || 0;
 
@@ -399,7 +595,7 @@
       document.getElementById("itemCode").value = "";
       document.getElementById("itemName").value = "";
       renderTable();
-      setMsg("Added item: " + code + " (" + name + ")");
+      setMsg("Added item in English: " + code + " (" + name + ").");
     }
 
     function handlePhotoAdd(input) {
@@ -410,7 +606,7 @@
           var reader = new FileReader();
           reader.onload = function (ev) {
             var idx = billRows.length + 1;
-            var cleanName = (file.name || "Photo Item").replace(/\.[^/.]+$/, "");
+            var cleanName = toEnglishOnly((file.name || "Photo Item").replace(/\.[^/.]+$/, ""));
             billRows.push({
               code: "PIC-" + idx,
               name: cleanName,
@@ -419,7 +615,7 @@
               img: ev.target.result
             });
             renderTable();
-            setMsg("Added picture item: " + cleanName);
+            setMsg("Added picture item in English: " + cleanName);
           };
           reader.readAsDataURL(file);
         })(files[i]);
@@ -427,22 +623,42 @@
       input.value = "";
     }
 
-    function handlePdfAdd(input) {
+    async function handlePdfAdd(input) {
       var file = input.files && input.files[0];
       if (!file) return;
-      var idx = billRows.length + 1;
-      billRows.push({
-        code: "PDF-" + idx,
-        name: "PDF Challan: " + file.name,
-        qty: 1,
-        unitRmb: 0,
-        img: makeBoxPic("PDF")
-      });
-      renderTable();
-      setMsg("Added PDF file: " + file.name + " (click Pic on the row to attach a picture).");
+      var cleanPdfName = toEnglishOnly(file.name.replace(/\.pdf$/i, ""));
+      setMsg("Loading PDF: " + cleanPdfName + " ...");
+
+      try {
+        if (window.pdfjsLib) {
+          var buf = await file.arrayBuffer();
+          var pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+          for (var p = 1; p <= pdf.numPages; p++) {
+            var page = await pdf.getPage(p);
+            var viewport = page.getViewport({ scale: 1.2 });
+            var canvas = document.createElement("canvas");
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            var ctx = canvas.getContext("2d");
+            await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+            var dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+            pdfSheetPages.push({
+              title: cleanPdfName + " - Page " + p,
+              img: dataUrl
+            });
+          }
+          renderPdfSheets();
+          setMsg("PDF loaded (" + pdf.numPages + " page(s)) in English. Edit pricing or download PDF.");
+        } else {
+          setMsg("PDF selected: " + cleanPdfName);
+        }
+      } catch (err) {
+        setMsg("PDF error: " + err.message);
+      }
       input.value = "";
     }
 
+    applyAuthState();
     renderTable();
   </script>
 </body>
