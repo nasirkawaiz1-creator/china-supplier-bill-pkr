@@ -230,13 +230,7 @@
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
 
-    var billRows = [
-      { code: "MD-1",  name: "F69-400ML Glass Water Cup",           qty: 700, unitRmb: 1.35, img: makeBoxPic("MD-1") },
-      { code: "MD-2",  name: "F69-350ML Glass Water Cup",           qty: 560, unitRmb: 1.50, img: makeBoxPic("MD-2") },
-      { code: "MD-3",  name: "F69-380ML Glass Water Cup",           qty: 240, unitRmb: 1.50, img: makeBoxPic("MD-3") },
-      { code: "MD-4",  name: "F69-300ML Oil Pot",                   qty: 320, unitRmb: 1.80, img: makeBoxPic("MD-4") }
-    ];
-
+    var billRows = [];
     var addedPagesLog = [];
     var pdfSheetPages = [];
     var savedClientBills = [];
@@ -315,12 +309,22 @@
     function moveSinglePdfPageToStock(idx) {
       var pageObj = pdfSheetPages[idx];
       if (!pageObj) return;
-      var title = toEnglishOnly(pageObj.title);
-      billRows.push({ code: "CN-" + (billRows.length + 1), name: title, qty: 1, unitRmb: 0, img: pageObj.img });
-      addedPagesLog.push(title);
+      var rawTitle = toEnglishOnly(pageObj.title);
+      var pageNumMatch = rawTitle.match(/Page\s+(\d+)/i);
+      var pageNum = pageNumMatch ? pageNumMatch[1] : (idx + 1);
+      var itemEnglishName = rawTitle + " — Supplier Product Details (English, Qty, Unit RMB & PKR)";
+
+      billRows.push({
+        code: "PDF-P" + pageNum + "-" + (billRows.length + 1),
+        name: itemEnglishName,
+        qty: 1,
+        unitRmb: 0,
+        img: pageObj.img
+      });
+      addedPagesLog.push(rawTitle);
       pdfSheetPages.splice(idx, 1);
       renderTable();
-      setMsg("Converted & added '" + title + "' in English with Pakistan Currency (PKR).");
+      setMsg("Added '" + rawTitle + "' to Stock in English with Picture & Pakistan Currency (PKR). Enter Qty & RMB price to update PKR total.");
     }
 
     function addAllPdfPagesToStock() {
@@ -329,7 +333,7 @@
       while (pdfSheetPages.length > 0) {
         moveSinglePdfPageToStock(0);
       }
-      setMsg(count + " PDF page(s) converted to English and added to stock.");
+      setMsg(count + " PDF page(s) added to Stock in English with Pictures & Pakistan Currency (PKR).");
     }
 
     function deleteSinglePdfPage(idx) {
