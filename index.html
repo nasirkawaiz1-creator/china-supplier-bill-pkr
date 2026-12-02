@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>China Supplier Bill &amp; Stock — English, PKR &amp; Saved Bills</title>
+  <title>China Supplier Bill — English &amp; Pakistan Currency (PKR)</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     body { font-family: Arial, sans-serif; background: #f4f6fa; margin: 0; padding: 20px; color: #111827; }
@@ -31,7 +31,7 @@
     th, td { border: 1px solid #e5e7eb; padding: 7px; text-align: left; vertical-align: middle; }
     th { background: #1f2937; color: #ffffff; }
     .pkr-highlight { color: #065f46; background: #ecfdf5; font-weight: bold; }
-    .thumb { width: 68px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; display: block; cursor: pointer; }
+    .thumb { width: 76px; height: 76px; object-fit: contain; background: #f8fafc; border-radius: 6px; border: 1px solid #cbd5e1; display: block; cursor: pointer; }
     .pdf-sheet-section { margin-top: 16px; padding: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; display: none; }
     .pdf-sheet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 10px; }
     .pdf-sheet-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
@@ -48,7 +48,7 @@
       .container { box-shadow: none; max-width: 100%; padding: 6px; }
       .no-print { display: none !important; }
       th { background: #e5e7eb !important; color: #000 !important; }
-      .cell-input { border: none; padding: 0; background: transparent; font-weight: inherit; }
+      .cell-input { border: none; padding: 0; background: transparent; font-weight: inherit; width: auto; }
     }
   </style>
 </head>
@@ -66,7 +66,7 @@
 
   <div id="ownerAppScreen" class="container" style="display:none;">
     <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; align-items:center;">
-      <h1>China Stock &amp; Pricing — English &amp; Pakistan Currency (PKR)</h1>
+      <h1>China Supplier Bill — English &amp; Pakistan Currency (PKR)</h1>
       <div class="top-actions no-print">
         <button type="button" class="btn btn-dark" onclick="document.getElementById('pdfInput').click()">+ Add PDF</button>
         <input id="pdfInput" type="file" accept="application/pdf,.pdf" style="display:none" onchange="handlePdfAdd(this)" />
@@ -80,11 +80,11 @@
       </div>
     </div>
 
-    <div id="msgBox" class="msg-box no-print">Upload PDF or add items in English. Live Pakistan Currency (PKR) calculates automatically.</div>
+    <div id="msgBox" class="msg-box no-print">Upload supplier PDF, click Add to Stock for English &amp; Pakistan Currency (PKR), then Save Bill or Download PDF.</div>
 
     <div class="rate-bar no-print">
       <div class="field">
-        <label for="clientNameInput">Client Name (For Saved Bill)</label>
+        <label for="clientNameInput">Bill / Client Title</label>
         <input id="clientNameInput" type="text" placeholder="e.g. Client Bill #1" />
       </div>
       <div class="field">
@@ -124,13 +124,13 @@
       </table>
     </div>
 
-    <div id="addedPagesRecord" class="record-box">
+    <div id="addedPagesRecord" class="record-box no-print">
       <strong>Added PDF Pages Record:</strong> <span id="addedPagesText">None yet</span>
     </div>
 
-    <div id="pdfSheetSection" class="pdf-sheet-section">
+    <div id="pdfSheetSection" class="pdf-sheet-section no-print">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <strong>Pending PDF Pages (Click Add to Stock to convert to English &amp; add to bill)</strong>
+        <strong>Pending PDF Pages (Click Add to Stock for English version &amp; Pakistan Currency PKR)</strong>
         <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="btn btn-green btn-sm" onclick="addAllPdfPagesToStock()">Add All to Stock</button>
           <button type="button" class="btn btn-red btn-sm" onclick="deletePdfSheets()">Delete Pending</button>
@@ -312,7 +312,7 @@
       var rawTitle = toEnglishOnly(pageObj.title);
       var pageNumMatch = rawTitle.match(/Page\s+(\d+)/i);
       var pageNum = pageNumMatch ? pageNumMatch[1] : (idx + 1);
-      var itemEnglishName = rawTitle + " — Supplier Product Details (English, Qty, Unit RMB & PKR)";
+      var itemEnglishName = rawTitle + " — Converted English Supplier Sheet";
 
       billRows.push({
         code: "PDF-P" + pageNum + "-" + (billRows.length + 1),
@@ -324,7 +324,7 @@
       addedPagesLog.push(rawTitle);
       pdfSheetPages.splice(idx, 1);
       renderTable();
-      setMsg("Added '" + rawTitle + "' to Stock in English with Picture & Pakistan Currency (PKR). Enter Qty & RMB price to update PKR total.");
+      setMsg("Converted & added '" + rawTitle + "' in English with Picture & Pakistan Currency (PKR).");
     }
 
     function addAllPdfPagesToStock() {
@@ -333,7 +333,7 @@
       while (pdfSheetPages.length > 0) {
         moveSinglePdfPageToStock(0);
       }
-      setMsg(count + " PDF page(s) added to Stock in English with Pictures & Pakistan Currency (PKR).");
+      setMsg(count + " PDF page(s) converted to English with Pictures & Pakistan Currency (PKR).");
     }
 
     function deleteSinglePdfPage(idx) {
@@ -506,7 +506,7 @@
       }).then(function (n) {
         inp.value = "";
         renderPdfSheets();
-        setMsg(n + " PDF page(s) uploaded. Click 'Add to Stock' to convert to English & add.");
+        setMsg(n + " PDF page(s) uploaded. Click 'Add to Stock' to convert to English & Pakistan Currency (PKR).");
       }).catch(function () {
         setMsg("Could not read this PDF.");
       });
