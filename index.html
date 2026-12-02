@@ -3,333 +3,327 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>China Supplier Bill to PKR &amp; Landed Cost</title>
+  <title>Converted Bill — Item Price (RMB), Rate &amp; Add</title>
   <style>
     body {
       font-family: Arial, sans-serif;
-      background: #f5f7fb;
+      background: #f4f6fa;
       margin: 0;
       padding: 20px;
-      color: #1f2937;
+      color: #111827;
     }
     .container {
-      max-width: 860px;
+      max-width: 1080px;
       margin: auto;
       background: #ffffff;
       border-radius: 12px;
-      padding: 24px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      padding: 22px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
     }
     h1 {
-      margin-top: 0;
-      font-size: 22px;
-      color: #111827;
+      margin: 0 0 14px 0;
+      font-size: 21px;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin-bottom: 16px;
-    }
-    .media-bar {
+    .top-rate-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
-      align-items: center;
+      gap: 12px;
+      align-items: flex-end;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+    .field {
+      min-width: 170px;
+      flex: 1;
     }
     label {
       display: block;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: bold;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
+      color: #374151;
     }
-    input[type="number"], textarea {
+    input {
       width: 100%;
       box-sizing: border-box;
-      padding: 10px;
-      border: 1px solid #d1d5db;
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
       border-radius: 8px;
       font-size: 14px;
-    }
-    textarea {
-      min-height: 150px;
-      resize: vertical;
     }
     .btn {
       background: #2563eb;
       color: #fff;
       border: none;
-      padding: 10px 16px;
+      padding: 10px 15px;
       border-radius: 8px;
-      font-size: 14px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn:hover {
-      background: #1d4ed8;
-    }
-    .btn-secondary {
-      background: #374151;
-    }
-    .btn-secondary:hover {
-      background: #1f2937;
-    }
-    .btn-success {
-      background: #059669;
-    }
-    .btn-success:hover {
-      background: #047857;
-    }
-    .btn-outline {
-      background: #ffffff;
-      color: #1f2937;
-      border: 1px solid #9ca3af;
-    }
-    .btn-outline:hover {
-      background: #f3f4f6;
-    }
-    .attached-list {
       font-size: 13px;
-      color: #374151;
-      background: #f9fafb;
-      border: 1px dashed #cbd5e1;
-      border-radius: 8px;
-      padding: 10px 12px;
-      margin-bottom: 14px;
+      font-weight: bold;
+      cursor: pointer;
     }
-    .preview-img {
-      max-width: 240px;
-      max-height: 180px;
-      border-radius: 8px;
+    .btn:hover { background: #1d4ed8; }
+    .btn-green { background: #059669; }
+    .btn-green:hover { background: #047857; }
+    .btn-dark { background: #374151; }
+    .btn-dark:hover { background: #1f2937; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid #e5e7eb;
+      padding: 8px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      background: #1f2937;
+      color: #ffffff;
+    }
+    .thumb {
+      width: 48px;
+      height: 48px;
+      object-fit: cover;
+      border-radius: 6px;
       border: 1px solid #d1d5db;
-      margin-top: 10px;
-      display: none;
     }
-    .result-box {
-      margin-top: 20px;
+    .add-box {
+      margin-top: 16px;
       background: #f9fafb;
       border: 1px solid #e5e7eb;
       border-radius: 10px;
-      padding: 16px;
-      white-space: pre-wrap;
-      line-height: 1.6;
+      padding: 14px;
     }
-    .actions-row {
+    .add-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+      align-items: end;
+    }
+    .total-line {
+      margin-top: 14px;
+      font-size: 15px;
+      font-weight: bold;
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 14px;
+      gap: 20px;
     }
     @media print {
-      body {
-        background: #ffffff;
-        padding: 0;
-      }
-      .container {
-        box-shadow: none;
-        max-width: 100%;
-        padding: 10px;
-      }
-      .no-print {
-        display: none !important;
-      }
-      .result-box {
-        border: 1px solid #000;
-        background: #ffffff;
-      }
+      body { background: #ffffff; padding: 0; }
+      .container { box-shadow: none; max-width: 100%; padding: 6px; }
+      .no-print { display: none !important; }
+      th { background: #e5e7eb !important; color: #000 !important; }
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>China Supplier Bill — RMB to PKR &amp; Landed Cost</h1>
-
-    <div class="grid no-print">
-      <div>
-        <label for="rmbRate">RMB to PKR Rate</label>
-        <input id="rmbRate" type="number" step="0.01" value="38.5" />
-      </div>
-      <div>
-        <label for="freightPkr">Freight / Shipping Cost (PKR)</label>
-        <input id="freightPkr" type="number" step="0.01" value="0" />
-      </div>
-      <div>
-        <label for="dutyPkr">Customs / Clearance / Other Cost (PKR)</label>
-        <input id="dutyPkr" type="number" step="0.01" value="0" />
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; align-items:center;">
+      <h1>Converted Supplier Bill — Item RMB, Currency Rate &amp; Add</h1>
+      <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="photoBtn" type="button" class="btn btn-dark">+ Add Picture</button>
+        <input id="photoInput" type="file" accept="image/*" capture="environment" style="display:none" />
+        <button id="pdfBtn" type="button" class="btn btn-green">Download PDF</button>
       </div>
     </div>
 
-    <div class="media-bar no-print">
-      <button id="cameraBtn" type="button" class="btn btn-secondary">Take Photo</button>
-      <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none" />
-
-      <button id="photoBtn" type="button" class="btn btn-outline">Upload Photo</button>
-      <input id="photoInput" type="file" accept="image/*" style="display:none" />
-
-      <button id="pdfAddBtn" type="button" class="btn btn-secondary">+ Add PDF File</button>
-      <input id="pdfInput" type="file" accept="application/pdf,.pdf" multiple style="display:none" />
-
-      <button id="clearBillBtn" type="button" class="btn btn-outline">Clear Bill</button>
+    <div class="top-rate-bar no-print">
+      <div class="field">
+        <label for="currencyRate">Currency Rate (1 RMB = PKR)</label>
+        <input id="currencyRate" type="number" step="0.01" value="38.50" />
+      </div>
+      <div class="field">
+        <label for="quickAddRate">Add / Apply New Rate</label>
+        <input id="quickAddRate" type="number" step="0.01" placeholder="Enter rate e.g. 39.20" />
+      </div>
+      <div>
+        <button id="applyRateBtn" type="button" class="btn">+ Add Rate</button>
+      </div>
     </div>
 
-    <div id="attachedFiles" class="attached-list no-print">
-      Attached files: None yet. You can add multiple PDFs or take/upload a photo.
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Pic</th>
+          <th>Item (English)</th>
+          <th>Qty</th>
+          <th>Unit (RMB)</th>
+          <th>Total (RMB)</th>
+          <th>Currency Rate</th>
+          <th>Total (PKR)</th>
+        </tr>
+      </thead>
+      <tbody id="rowsBody"></tbody>
+    </table>
+
+    <div class="total-line">
+      <div>Total RMB: <span id="grandRmb">0.00</span> RMB</div>
+      <div>Active Rate: <span id="activeRateText">38.50</span></div>
+      <div>Total PKR: <span id="grandPkr">0.00</span> PKR</div>
     </div>
 
-    <div style="margin-bottom: 12px;">
-      <label for="billText">China Bill / Items Details (Combined / Editable)</label>
-      <textarea id="billText" placeholder="Paste supplier bill, take/upload a photo, or add PDF files here..."></textarea>
-      <img id="photoPreview" class="preview-img" alt="Captured bill preview" />
+    <div class="add-box no-print">
+      <strong>+ Add New Item to Bill</strong>
+      <div class="add-grid">
+        <div>
+          <label for="itemCode">Code</label>
+          <input id="itemCode" type="text" placeholder="MD-17" />
+        </div>
+        <div>
+          <label for="itemName">Item Name</label>
+          <input id="itemName" type="text" placeholder="Glass Cup 400ML" />
+        </div>
+        <div>
+          <label for="itemQty">Qty</label>
+          <input id="itemQty" type="number" step="1" value="100" />
+        </div>
+        <div>
+          <label for="itemRmb">Price (RMB)</label>
+          <input id="itemRmb" type="number" step="0.01" value="2.50" />
+        </div>
+        <div>
+          <button id="addItemBtn" type="button" class="btn btn-green" style="width:100%;">+ Add Item</button>
+        </div>
+      </div>
     </div>
-
-    <div class="actions-row no-print">
-      <button id="sendBtn" type="button" class="btn">Calculate &amp; Translate</button>
-      <button id="downloadPdfBtn" type="button" class="btn btn-success">Download PDF</button>
-    </div>
-
-    <div id="output" class="result-box">Result will appear here...</div>
   </div>
 
   <script>
-    const WEBHOOK_URL = "https://primary-production-34a63.up.railway.app/webhook/supplier-bill-to-pkr";
-
-    const billTextEl = document.getElementById("billText");
-    const outputEl = document.getElementById("output");
-    const attachedFilesEl = document.getElementById("attachedFiles");
-    const photoPreviewEl = document.getElementById("photoPreview");
-    const cameraInputEl = document.getElementById("cameraInput");
-    const photoInputEl = document.getElementById("photoInput");
-    const pdfInputEl = document.getElementById("pdfInput");
-
-    let latestImageBase64 = null;
-    let attachedNames = [];
-
-    function updateAttachedList() {
-      if (attachedNames.length === 0) {
-        attachedFilesEl.textContent = "Attached files: None yet. You can add multiple PDFs or take/upload a photo.";
-      } else {
-        attachedFilesEl.textContent = "Attached / Added items: " + attachedNames.join(" | ");
-      }
+    function makeThumb(text) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80">
+        <rect width="80" height="80" rx="8" fill="#e5e7eb"/>
+        <text x="40" y="44" font-family="Arial" font-size="11" font-weight="bold" fill="#1f2937" text-anchor="middle">${text}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
 
-    function appendToBill(sectionTitle, content) {
-      const current = billTextEl.value.trim();
-      const block = `--- ${sectionTitle} ---\n${content.trim()}`;
-      billTextEl.value = current ? `${current}\n\n${block}` : block;
-    }
+    let billRows = [
+      { code: "MD-1",  name: "F69-400ML Glass Water Cup",           qty: 700, unitRmb: 1.35, img: makeThumb("MD-1") },
+      { code: "MD-2",  name: "F69-350ML Glass Water Cup",           qty: 560, unitRmb: 1.50, img: makeThumb("MD-2") },
+      { code: "MD-3",  name: "F69-380ML Glass Water Cup",           qty: 240, unitRmb: 1.50, img: makeThumb("MD-3") },
+      { code: "MD-4",  name: "F69-300ML Oil Pot",                   qty: 320, unitRmb: 1.80, img: makeThumb("MD-4") },
+      { code: "MD-5",  name: "F69-500ML Oil Pot",                   qty: 350, unitRmb: 1.70, img: makeThumb("MD-5") },
+      { code: "MD-6",  name: "F69-400ML Glass Water Cup (Model 2)", qty: 700, unitRmb: 3.10, img: makeThumb("MD-6") },
+      { code: "MD-7",  name: "HY49482-PP-110g",                     qty: 864, unitRmb: 3.10, img: makeThumb("MD-7") },
+      { code: "MD-8",  name: "Z32-8001 Aroma Bead Night Light",     qty: 432, unitRmb: 2.80, img: makeThumb("MD-8") },
+      { code: "MD-9",  name: "Egg-Bottle Aroma Bead Night Light",   qty: 432, unitRmb: 2.50, img: makeThumb("MD-9") },
+      { code: "MD-10", name: "F69 Glass Water Cup",                 qty: 280, unitRmb: 2.55, img: makeThumb("MD-10") },
+      { code: "MD-11", name: "G8-Straw Hat Oil Spray Bottle 150ML", qty: 480, unitRmb: 1.70, img: makeThumb("MD-11") },
+      { code: "MD-12", name: "A-88 Water Cup 1000ML",               qty: 480, unitRmb: 3.10, img: makeThumb("MD-12") },
+      { code: "MD-13", name: "A-87-700ML Water Cup",                qty: 720, unitRmb: 2.70, img: makeThumb("MD-13") },
+      { code: "MD-14", name: "M10-8804 Plastic Water Cup",          qty: 500, unitRmb: 2.70, img: makeThumb("MD-14") },
+      { code: "MD-15", name: "M10-8808-450ML Square Cup",           qty: 200, unitRmb: 2.00, img: makeThumb("MD-15") },
+      { code: "MD-16", name: "HOME R7-972 Adhesive Hook",           qty: 160, unitRmb: 1.60, img: makeThumb("MD-16") }
+    ];
 
-    function fileToDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
+    let pendingPic = null;
+
+    function fmt(n, d = 2) {
+      return Number(n || 0).toLocaleString("en-US", {
+        minimumFractionDigits: d,
+        maximumFractionDigits: d
       });
     }
 
-    // Extract readable text streams from standard text-based PDFs without external libraries
-    async function extractTextFromPdf(file) {
-      const buffer = await file.arrayBuffer();
-      const bytes = new Uint8Array(buffer);
-      let raw = "";
-      for (let i = 0; i < bytes.length; i++) {
-        raw += String.fromCharCode(bytes[i]);
-      }
+    function renderTable() {
+      const rate = parseFloat(document.getElementById("currencyRate").value || 0);
+      const tbody = document.getElementById("rowsBody");
+      tbody.innerHTML = "";
 
-      const chunks = [];
-      const parenRegex = /\(([^()\\]*(?:\\.[^()\\]*)*)\)/g;
-      let match;
-      while ((match = parenRegex.exec(raw)) !== null) {
-        const cleaned = match[1]
-          .replace(/\\n/g, "\n")
-          .replace(/\\r/g, " ")
-          .replace(/\\t/g, " ")
-          .replace(/\\\(/g, "(") .replace(/\\\)/g, ")")
-          .replace(/\\\\/g, "\\")
-          .replace(/[^\x20-\x7E\n]/g, "")
-          .trim();
-        if (cleaned.length > 1) {
-          chunks.push(cleaned);
-        }
-      }
+      let sumRmb = 0;
+      let sumPkr = 0;
 
-      const joined = chunks.join(" ").replace(/\s{2,}/g, " ").trim();
-      if (joined.length >= 15) {
-        return joined;
-      }
-      return `[PDF File Added: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB) — If this PDF is a scanned image, please also attach a photo or paste the item lines.]`;
+      billRows.forEach((row) => {
+        const lineRmb = Number(row.qty || 0) * Number(row.unitRmb || 0);
+        const linePkr = lineRmb * rate;
+        sumRmb += lineRmb;
+        sumPkr += linePkr;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${row.code}</strong></td>
+          <td><img class="thumb" src="${row.img || makeThumb(row.code)}" alt="${row.code}" /></td>
+          <td>${row.name}</td>
+          <td>${fmt(row.qty, 0)}</td>
+          <td>${fmt(row.unitRmb, 2)} RMB</td>
+          <td><strong>${fmt(lineRmb, 2)} RMB</strong></td>
+          <td><strong>${fmt(rate, 2)}</strong></td>
+          <td><strong>${fmt(linePkr, 2)} PKR</strong></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("grandRmb").textContent = fmt(sumRmb, 2);
+      document.getElementById("activeRateText").textContent = fmt(rate, 2);
+      document.getElementById("grandPkr").textContent = fmt(sumPkr, 2);
     }
 
-    async function handleImageFile(file, sourceLabel) {
-      if (!file) return;
-      const dataUrl = await fileToDataUrl(file);
-      latestImageBase64 = dataUrl;
-      photoPreviewEl.src = dataUrl;
-      photoPreviewEl.style.display = "block";
+    document.getElementById("currencyRate").addEventListener("input", renderTable);
 
-      const label = `${sourceLabel}: ${file.name || "camera_photo.jpg"}`;
-      attachedNames.push(label);
-      updateAttachedList();
+    document.getElementById("applyRateBtn").addEventListener("click", () => {
+      const newRateVal = parseFloat(document.getElementById("quickAddRate").value);
+      if (!isNaN(newRateVal) && newRateVal > 0) {
+        document.getElementById("currencyRate").value = newRateVal;
+        document.getElementById("quickAddRate").value = "";
+        renderTable();
+      }
+    });
 
-      appendToBill(
-        label,
-        `[Photo attached: ${file.name || "camera_photo.jpg"} — ready for bill details / OCR]`
-      );
-    }
+    document.getElementById("addItemBtn").addEventListener("click", () => {
+      const code = (document.getElementById("itemCode").value || `MD-${billRows.length + 1}`).trim();
+      const name = (document.getElementById("itemName").value || "New Supplier Item").trim();
+      const qty = parseFloat(document.getElementById("itemQty").value || 1);
+      const unitRmb = parseFloat(document.getElementById("itemRmb").value || 0);
 
-    document.getElementById("cameraBtn").addEventListener("click", () => {
-      cameraInputEl.click();
+      billRows.push({
+        code,
+        name,
+        qty,
+        unitRmb,
+        img: pendingPic || makeThumb(code)
+      });
+      pendingPic = null;
+      document.getElementById("itemCode").value = "";
+      document.getElementById("itemName").value = "";
+      renderTable();
     });
 
     document.getElementById("photoBtn").addEventListener("click", () => {
-      photoInputEl.click();
+      document.getElementById("photoInput").click();
     });
 
-    cameraInputEl.addEventListener("change", async (e) => {
+    document.getElementById("photoInput").addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
-      await handleImageFile(file, "Camera Photo");
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingPic = reader.result;
+        billRows.push({
+          code: `PIC-${billRows.length + 1}`,
+          name: file.name || "Captured Item Photo",
+          qty: 1,
+          unitRmb: 0,
+          img: pendingPic
+        });
+        pendingPic = null;
+        renderTable();
+      };
+      reader.readAsDataURL(file);
       e.target.value = "";
     });
 
-    photoInputEl.addEventListener("change", async (e) => {
-      const file = e.target.files && e.target.files[0];
-      await handleImageFile(file, "Uploaded Photo");
-      e.target.value = "";
+    document.getElementById("pdfBtn").addEventListener("click", () => {
+      window.print();
     });
 
-    document.getElementById("pdfAddBtn").addEventListener("click", () => {
-      pdfInputEl.click();
-    });
-
-    pdfInputEl.addEventListener("change", async (e) => {
-      const files = Array.from(e.target.files || []);
-      if (files.length === 0) return;
-
-      outputEl.textContent = "Reading PDF file(s)...";
-      for (const file of files) {
-        const extracted = await extractTextFromPdf(file);
-        attachedNames.push(`PDF: ${file.name}`);
-        appendToBill(`PDF File: ${file.name}`, extracted);
-      }
-      updateAttachedList();
-      outputEl.textContent = "PDF detail(s) added to the bill box. Click 'Calculate & Translate' when ready.";
-      e.target.value = "";
-    });
-
-    document.getElementById("clearBillBtn").addEventListener("click", () => {
-      billTextEl.value = "";
-      latestImageBase64 = null;
-      attachedNames = [];
-      photoPreviewEl.src = "";
-      photoPreviewEl.style.display = "none";
-      updateAttachedList();
-      outputEl.textContent = "Result will appear here...";
-    });
-
-    document.getElementById("sendBtn").addEventListener("click", async () => {
-      const rmbRate = parseFloat(document.getElementById("rmbRate").value || 0);
-      const freightPkr = parseFloat(document.getElementById("freightPkr").value || 0);
-      const dutyPkr = parseFloat(document.getElementById("dutyPkr").value ||
+    renderTable();
+  </script>
+</body>
+</html>
