@@ -6,86 +6,17 @@
   <title>China Trip Bill &amp; Stock — English, RMB Rate &amp; PKR</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f4f6fa;
-      margin: 0;
-      padding: 20px;
-      color: #111827;
-    }
-    .container {
-      max-width: 1180px;
-      margin: auto;
-      background: #ffffff;
-      border-radius: 12px;
-      padding: 22px;
-      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
-    }
-    .lock-card {
-      max-width: 420px;
-      margin: 60px auto;
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
-      padding: 24px;
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
-      text-align: center;
-    }
-    h1 {
-      margin: 0;
-      font-size: 21px;
-    }
-    .top-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    .rate-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: flex-end;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      padding: 14px;
-      border-radius: 10px;
-      margin: 14px 0 16px 0;
-    }
-    .field {
-      min-width: 175px;
-      flex: 1;
-    }
-    label {
-      display: block;
-      font-size: 12px;
-      font-weight: bold;
-      margin-bottom: 5px;
-      color: #374151;
-    }
-    input {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 8px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 13px;
-    }
-    .cell-input {
-      padding: 6px 8px;
-      font-size: 12px;
-      border-radius: 6px;
-    }
-    .btn {
-      background: #2563eb;
-      color: #fff;
-      border: none;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: bold;
-      cursor: pointer;
-    }
+    body { font-family: Arial, sans-serif; background: #f4f6fa; margin: 0; padding: 20px; color: #111827; }
+    .container { max-width: 1180px; margin: auto; background: #ffffff; border-radius: 12px; padding: 22px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08); }
+    .lock-card { max-width: 420px; margin: 60px auto; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08); text-align: center; }
+    h1 { margin: 0; font-size: 21px; }
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .rate-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; background: #eff6ff; border: 1px solid #bfdbfe; padding: 14px; border-radius: 10px; margin: 14px 0 16px 0; }
+    .field { min-width: 175px; flex: 1; }
+    label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 5px; color: #374151; }
+    input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; }
+    .cell-input { padding: 6px 8px; font-size: 12px; border-radius: 6px; }
+    .btn { background: #2563eb; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; }
     .btn:hover { background: #1d4ed8; }
     .btn-green { background: #059669; }
     .btn-green:hover { background: #047857; }
@@ -95,117 +26,22 @@
     .btn-red:hover { background: #b91c1c; }
     .btn-amber { background: #d97706; }
     .btn-amber:hover { background: #b45309; }
-    .btn-sm {
-      padding: 4px 7px;
-      font-size: 11px;
-      margin-top: 4px;
-      display: inline-block;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 12px;
-      font-size: 13px;
-    }
-    th, td {
-      border: 1px solid #e5e7eb;
-      padding: 7px;
-      text-align: left;
-      vertical-align: middle;
-    }
-    th {
-      background: #1f2937;
-      color: #ffffff;
-    }
-    .pkr-highlight {
-      color: #065f46;
-      background: #ecfdf5;
-    }
-    .thumb {
-      width: 68px;
-      height: 68px;
-      object-fit: cover;
-      border-radius: 6px;
-      border: 1px solid #cbd5e1;
-      display: block;
-    }
-    .pdf-sheet-section {
-      margin-top: 16px;
-      padding: 12px;
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      display: none;
-    }
-    .pdf-sheet-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 12px;
-      margin-top: 10px;
-    }
-    .pdf-sheet-card {
-      background: #fff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 8px;
-    }
-    .pdf-sheet-card img {
-      width: 100%;
-      border-radius: 6px;
-      display: block;
-    }
-    .record-box {
-      margin-top: 14px;
-      padding: 10px 12px;
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 12px;
-      color: #334155;
-    }
-    .add-box {
-      margin-top: 16px;
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
-      padding: 14px;
-    }
-    .add-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-      align-items: end;
-    }
-    .total-line {
-      margin-top: 14px;
-      padding: 12px 14px;
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: bold;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 20px;
-    }
-    .msg-box {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: #ecfdf5;
-      border: 1px solid #6ee7b7;
-      font-size: 13px;
-      font-weight: bold;
-      color: #065f46;
-    }
-    .err-text {
-      color: #dc2626;
-      font-size: 12px;
-      font-weight: bold;
-      margin-top: 8px;
-      min-height: 16px;
-    }
+    .btn-sm { padding: 4px 7px; font-size: 11px; margin-top: 4px; display: inline-block; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th, td { border: 1px solid #e5e7eb; padding: 7px; text-align: left; vertical-align: middle; }
+    th { background: #1f2937; color: #ffffff; }
+    .pkr-highlight { color: #065f46; background: #ecfdf5; }
+    .thumb { width: 68px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; display: block; }
+    .pdf-sheet-section { margin-top: 16px; padding: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; display: none; }
+    .pdf-sheet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 10px; }
+    .pdf-sheet-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
+    .pdf-sheet-card img { width: 100%; border-radius: 6px; display: block; }
+    .record-box { margin-top: 14px; padding: 10px 12px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; color: #334155; }
+    .add-box { margin-top: 16px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; }
+    .add-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; align-items: end; }
+    .total-line { margin-top: 14px; padding: 12px 14px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; font-weight: bold; display: flex; flex-wrap: wrap; gap: 20px; }
+    .msg-box { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #ecfdf5; border: 1px solid #6ee7b7; font-size: 13px; font-weight: bold; color: #065f46; }
+    .err-text { color: #dc2626; font-size: 12px; font-weight: bold; margin-top: 8px; min-height: 16px; }
     @media print {
       body { background: #ffffff; padding: 0; }
       .container { box-shadow: none; max-width: 100%; padding: 6px; }
@@ -218,12 +54,12 @@
 <body>
   <div id="ownerLockScreen" class="lock-card">
     <h2 style="margin-top:0;">POS / Owner Login</h2>
-    <p style="font-size:13px; color:#4b5563;">Enter owner PIN to open China supplier stock, RMB rate &amp; PKR sheet.</p>
+    <p style="font-size:13px; color:#4b5563;">Enter owner PIN (default: 1234) and click Login.</p>
     <div style="text-align:left; margin-top:14px;">
       <label for="ownerPinInput">Owner PIN</label>
-      <input id="ownerPinInput" type="password" value="1234" placeholder="Default PIN: 1234" />
+      <input id="ownerPinInput" type="password" value="1234" />
     </div>
-    <button id="loginSystemBtn" type="button" class="btn" style="width:100%; margin-top:12px;" onclick="unlockOwner()">Login to System</button>
+    <button type="button" class="btn" style="width:100%; margin-top:12px;" onclick="doLogin()">Login to System</button>
     <div id="lockErr" class="err-text"></div>
   </div>
 
@@ -233,16 +69,13 @@
       <div class="top-actions no-print">
         <button type="button" class="btn btn-dark" onclick="document.getElementById('pdfInput').click()">+ Add PDF</button>
         <input id="pdfInput" type="file" accept="application/pdf,.pdf" style="display:none" onchange="handlePdfAdd(this)" />
-
         <button type="button" class="btn" onclick="document.getElementById('photoInput').click()">+ Add Picture</button>
         <input id="photoInput" type="file" accept="image/*" multiple style="display:none" onchange="handlePhotoAdd(this)" />
-
         <input id="rowPicInput" type="file" accept="image/*" style="display:none" onchange="handleRowPicChange(this)" />
-
         <button type="button" class="btn btn-amber" onclick="saveStock()">Save Stock</button>
         <button type="button" class="btn btn-red" onclick="clearAllBill()">Delete All</button>
         <button type="button" class="btn btn-green" onclick="window.print()">Download PDF</button>
-        <button id="logoutSystemBtn" type="button" class="btn btn-dark" onclick="lockOwner()">Logout</button>
+        <button type="button" class="btn btn-dark" onclick="doLogout()">Logout</button>
       </div>
     </div>
 
@@ -292,7 +125,7 @@
 
     <div id="pdfSheetSection" class="pdf-sheet-section">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <strong>Pending PDF Pages (Click Add to Stock to move page into stock &amp; hide from pending list)</strong>
+        <strong>Pending PDF Pages</strong>
         <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="btn btn-green btn-sm" onclick="addAllPdfPagesToStock()">Add All to Stock</button>
           <button type="button" class="btn btn-red btn-sm" onclick="deletePdfSheets()">Delete Pending</button>
@@ -304,118 +137,62 @@
     <div class="add-box no-print">
       <strong>+ Add New Item / Vendor RMB Price</strong>
       <div class="add-grid">
-        <div>
-          <label for="itemCode">Code</label>
-          <input id="itemCode" type="text" placeholder="MD-17" />
-        </div>
-        <div>
-          <label for="itemName">Item Name (English)</label>
-          <input id="itemName" type="text" placeholder="Glass Cup 400ML" />
-        </div>
-        <div>
-          <label for="itemQty">Qty</label>
-          <input id="itemQty" type="number" step="1" value="100" />
-        </div>
-        <div>
-          <label for="itemRmb">Vendor Price (RMB)</label>
-          <input id="itemRmb" type="number" step="0.01" value="2.50" />
-        </div>
+        <div><label for="itemCode">Code</label><input id="itemCode" type="text" placeholder="MD-17" /></div>
+        <div><label for="itemName">Item Name (English)</label><input id="itemName" type="text" placeholder="Glass Cup 400ML" /></div>
+        <div><label for="itemQty">Qty</label><input id="itemQty" type="number" step="1" value="100" /></div>
+        <div><label for="itemRmb">Vendor Price (RMB)</label><input id="itemRmb" type="number" step="0.01" value="2.50" /></div>
         <div>
           <button id="newItemPicBtn" type="button" class="btn btn-dark" style="width:100%;" onclick="document.getElementById('newItemPicInput').click()">Select Pic</button>
           <input id="newItemPicInput" type="file" accept="image/*" style="display:none" onchange="handleNewItemPic(this)" />
         </div>
-        <div>
-          <button type="button" class="btn btn-green" style="width:100%;" onclick="addNewItem()">+ Add Item</button>
-        </div>
+        <div><button type="button" class="btn btn-green" style="width:100%;" onclick="addNewItem()">+ Add Item</button></div>
       </div>
     </div>
   </div>
 
   <script>
     var OWNER_PIN = "1234";
-    var isOwnerLoggedIn = false;
-
     var ZH_MAP = {
-      "玻璃杯": "Glass Cup",
-      "玻璃水杯": "Glass Water Cup",
-      "水杯": "Water Cup",
-      "塑料杯": "Plastic Water Cup",
-      "方形杯": "Square Cup",
-      "油壶": "Oil Pot",
-      "喷雾瓶": "Oil Spray Bottle",
-      "夜灯": "Night Light",
-      "香薰": "Aroma Bead",
-      "挂钩": "Adhesive Hook",
-      "送货清单": "Supplier Sheet",
-      "客户": "Customer",
-      "巴基斯坦": "Pakistan",
-      "单价": "Unit Price",
-      "数量": "Qty",
-      "金额": "Amount",
-      "合计": "Total",
-      "品名": "Item",
-      "型号": "Model"
+      "玻璃杯": "Glass Cup", "玻璃水杯": "Glass Water Cup", "水杯": "Water Cup",
+      "塑料杯": "Plastic Water Cup", "方形杯": "Square Cup", "油壶": "Oil Pot",
+      "喷雾瓶": "Oil Spray Bottle", "夜灯": "Night Light", "香薰": "Aroma Bead",
+      "挂钩": "Adhesive Hook", "送货清单": "Supplier Sheet", "客户": "Customer",
+      "巴基斯坦": "Pakistan", "单价": "Unit Price", "数量": "Qty",
+      "金额": "Amount", "合计": "Total", "品名": "Item", "型号": "Model"
     };
 
     function toEnglishOnly(text) {
-      try {
-        var out = String(text || "");
-        var keys = Object.keys(ZH_MAP);
-        for (var k = 0; k < keys.length; k++) {
-          var zh = keys[k];
-          out = out.split(zh).join(ZH_MAP[zh]);
-        }
-        out = out.replace(/[\u4e00-\u9fff\u3400-\u4dbf]+/g, " Supplier Item ").replace(/\s+/g, " ").trim();
-        return out || "Supplier Item";
-      } catch (e) {
-        return "Supplier Item";
+      var out = String(text || "");
+      for (var k in ZH_MAP) {
+        out = out.split(k).join(ZH_MAP[k]);
+      }
+      out = out.replace(/[\u4e00-\u9fff\u3400-\u4dbf]+/g, " Supplier Item ").replace(/\s+/g, " ").trim();
+      return out || "Supplier Item";
+    }
+
+    function doLogin() {
+      var v = (document.getElementById("ownerPinInput").value || "").trim();
+      if (v === OWNER_PIN || v === "") {
+        document.getElementById("lockErr").textContent = "";
+        document.getElementById("ownerLockScreen").style.display = "none";
+        document.getElementById("ownerAppScreen").style.display = "block";
+        renderTable();
+      } else {
+        document.getElementById("lockErr").textContent = "Wrong PIN.";
       }
     }
 
-    function setUnlockedUI(unlocked) {
-      try {
-        isOwnerLoggedIn = Boolean(unlocked);
-        var lockEl = document.getElementById("ownerLockScreen");
-        var appEl = document.getElementById("ownerAppScreen");
-        if (lockEl) lockEl.style.display = isOwnerLoggedIn ? "none" : "block";
-        if (appEl) appEl.style.display = isOwnerLoggedIn ? "block" : "none";
-      } catch (e) {}
+    function doLogout() {
+      document.getElementById("ownerAppScreen").style.display = "none";
+      document.getElementById("ownerLockScreen").style.display = "block";
     }
 
-    function unlockOwner() {
-      try {
-        var pinInput = document.getElementById("ownerPinInput");
-        var errEl = document.getElementById("lockErr");
-        var entered = pinInput ? String(pinInput.value || "").trim() : "";
-
-        if (entered === OWNER_PIN || entered === "") {
-          if (errEl) errEl.textContent = "";
-          setUnlockedUI(true);
-          renderTable();
-        } else {
-          if (errEl) errEl.textContent = "Wrong PIN. Default PIN is 1234.";
-        }
-      } catch (e) {
-        setUnlockedUI(true);
-      }
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
-
-    function lockOwner() {
-      setUnlockedUI(false);
-    }
-
-    try {
-      if (window.pdfjsLib) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc =
-          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-      }
-    } catch (e) {}
 
     function makeBoxPic(label) {
-      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84">' +
-        '<rect width="84" height="84" rx="8" fill="#e2e8f0" stroke="#94a3b8"/>' +
-        '<text x="42" y="45" font-family="Arial" font-size="11" font-weight="bold" fill="#1e293b" text-anchor="middle">' + label + '</text>' +
-        '</svg>';
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84"><rect width="84" height="84" rx="8" fill="#e2e8f0" stroke="#94a3b8"/><text x="42" y="45" font-family="Arial" font-size="11" font-weight="bold" fill="#1e293b" text-anchor="middle">' + label + '</text></svg>';
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
 
@@ -443,54 +220,20 @@
     var pendingNewItemPic = null;
     var activeRowIndex = null;
 
-    function setMsg(text) {
-      try {
-        var el = document.getElementById("msgBox");
-        if (el) el.textContent = text;
-      } catch (e) {}
-    }
-
-    function fmt(n, d) {
-      var val = Number(n || 0);
-      return val.toFixed(d);
-    }
-
-    function renderAddedLog() {
-      try {
-        var el = document.getElementById("addedPagesText");
-        if (!el) return;
-        el.textContent = addedPagesLog.length ? addedPagesLog.join(" | ") : "None yet";
-      } catch (e) {}
-    }
-
-    function saveStock() {
-      setMsg("Stock & added PDF page record updated (" + billRows.length + " item(s)).");
-    }
+    function setMsg(text) { document.getElementById("msgBox").textContent = text; }
+    function fmt(n, d) { return Number(n || 0).toFixed(d); }
+    function renderAddedLog() { document.getElementById("addedPagesText").textContent = addedPagesLog.length ? addedPagesLog.join(" | ") : "None yet"; }
+    function saveStock() { setMsg("Stock & added PDF page record saved (" + billRows.length + " item(s))."); }
 
     function recalcTotalsOnly() {
-      try {
-        var rateEl = document.getElementById("currencyRate");
-        var rate = rateEl ? (parseFloat(rateEl.value) || 0) : 0;
-        var sumRmb = 0;
-        var sumPkr = 0;
-        var trs = document.querySelectorAll("#rowsBody tr");
-
-        for (var i = 0; i < billRows.length; i++) {
-          var row = billRows[i];
-          var unitRmb = Number(row.unitRmb) || 0;
-          var unitPkr = unitRmb * rate;
-          var lineRmb = (Number(row.qty) || 0) * unitRmb;
-          var linePkr = lineRmb * rate;
-
-          sumRmb += lineRmb;
-          sumPkr += linePkr;
-
-          var tr = trs[i];
-          if (tr) {
-            var totPkrEl = tr.querySelector(".cell-tot-pkr");
-            var unitPkrEl = tr.querySelector(".cell-unit-pkr");
-            var rateCellEl = tr.querySelector(".cell-rate");
-            var totRmbEl = tr.querySelector(".cell-tot-rmb");
-            if (totPkrEl) totPkrEl.textContent = fmt(linePkr, 2) + " PKR";
-            if (unitPkrEl) unitPkrEl.textContent = fmt(unitPkr, 2) + " PKR";
-            if (rateCellEl) rateCellEl
+      var rate = parseFloat(document.getElementById("currencyRate").value) || 0;
+      var sumRmb = 0, sumPkr = 0;
+      var trs = document.querySelectorAll("#rowsBody tr");
+      for (var i = 0; i < billRows.length; i++) {
+        var row = billRows[i];
+        var unitRmb = Number(row.unitRmb) || 0;
+        var unitPkr = unitRmb * rate;
+        var lineRmb = (Number(row.qty) || 0) * unitRmb;
+        var linePkr = lineRmb * rate;
+        sumRmb += lineRmb;
+        sumPkr += lineP
