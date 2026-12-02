@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Supplier Sheet Converter — PDF, Pictures, Rate &amp; Download</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <title>Supplier Bill — Add Item, Pic, PDF &amp; Rate</title>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -14,7 +13,7 @@
       color: #111827;
     }
     .container {
-      max-width: 1140px;
+      max-width: 1120px;
       margin: auto;
       background: #ffffff;
       border-radius: 12px;
@@ -104,8 +103,8 @@
       color: #ffffff;
     }
     .thumb {
-      width: 68px;
-      height: 68px;
+      width: 64px;
+      height: 64px;
       object-fit: cover;
       border-radius: 6px;
       border: 1px solid #cbd5e1;
@@ -137,15 +136,15 @@
       flex-wrap: wrap;
       gap: 20px;
     }
-    .notice {
+    .msg-box {
       margin-top: 10px;
       padding: 10px 12px;
       border-radius: 8px;
-      background: #fefce8;
-      border: 1px solid #fde047;
-      font-size: 12px;
-      color: #713f12;
-      display: none;
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      font-size: 13px;
+      font-weight: bold;
+      color: #065f46;
     }
     @media print {
       body { background: #ffffff; padding: 0; }
@@ -159,32 +158,33 @@
 <body>
   <div class="container">
     <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; align-items:center;">
-      <h1>Supplier Sheet — PDF, Pictures, Rate &amp; Download</h1>
+      <h1>Supplier Bill — Add Item, Pic, PDF &amp; Rate</h1>
       <div class="top-actions no-print">
-        <button id="addPdfBtn" type="button" class="btn btn-dark">+ Add PDF</button>
-        <input id="pdfInput" type="file" accept="application/pdf,.pdf" style="display:none" />
+        <button type="button" class="btn btn-dark" onclick="document.getElementById('pdfInput').click()">+ Add PDF</button>
+        <input id="pdfInput" type="file" accept="application/pdf,.pdf" style="display:none" onchange="handlePdfAdd(this)" />
 
-        <button id="photoBtn" type="button" class="btn">+ Add Picture</button>
-        <input id="photoInput" type="file" accept="image/*" capture="environment" multiple style="display:none" />
-        <input id="rowPicInput" type="file" accept="image/*" style="display:none" />
+        <button type="button" class="btn" onclick="document.getElementById('photoInput').click()">+ Add Picture</button>
+        <input id="photoInput" type="file" accept="image/*" multiple style="display:none" onchange="handlePhotoAdd(this)" />
 
-        <button id="pdfBtn" type="button" class="btn btn-green">Download PDF</button>
+        <input id="rowPicInput" type="file" accept="image/*" style="display:none" onchange="handleRowPicChange(this)" />
+
+        <button type="button" class="btn btn-green" onclick="window.print()">Download PDF</button>
       </div>
     </div>
 
-    <div id="noticeBox" class="notice no-print"></div>
+    <div id="msgBox" class="msg-box no-print">Ready — Add item, picture, PDF, or rate anytime.</div>
 
     <div class="rate-bar no-print">
       <div class="field">
         <label for="currencyRate">Currency Rate (1 RMB = PKR)</label>
-        <input id="currencyRate" type="number" step="0.01" value="31.50" />
+        <input id="currencyRate" type="number" step="0.01" value="31.50" oninput="recalcTotalsOnly()" />
       </div>
       <div class="field">
         <label for="quickAddRate">Add / Apply New Rate</label>
         <input id="quickAddRate" type="number" step="0.01" placeholder="Enter rate e.g. 38.50" />
       </div>
       <div>
-        <button id="applyRateBtn" type="button" class="btn">+ Add Rate</button>
+        <button type="button" class="btn" onclick="applyNewRate()">+ Add Rate</button>
       </div>
     </div>
 
@@ -193,11 +193,11 @@
         <tr>
           <th>Code</th>
           <th>Picture</th>
-          <th>Item (English — Editable)</th>
+          <th>Item (English)</th>
           <th>Qty</th>
           <th>Unit (RMB)</th>
           <th>Total (RMB)</th>
-          <th>Currency Rate</th>
+          <th>Rate</th>
           <th>Total (PKR)</th>
         </tr>
       </thead>
@@ -211,7 +211,7 @@
     </div>
 
     <div class="add-box no-print">
-      <strong>+ Add New Item to Sheet</strong>
+      <strong>+ Add New Item to Bill</strong>
       <div class="add-grid">
         <div>
           <label for="itemCode">Code</label>
@@ -230,78 +230,52 @@
           <input id="itemRmb" type="number" step="0.01" value="2.50" />
         </div>
         <div>
-          <button id="newItemPicBtn" type="button" class="btn btn-dark" style="width:100%;">Select Pic</button>
-          <input id="newItemPicInput" type="file" accept="image/*" style="display:none" />
+          <button id="newItemPicBtn" type="button" class="btn btn-dark" style="width:100%;" onclick="document.getElementById('newItemPicInput').click()">Select Pic</button>
+          <input id="newItemPicInput" type="file" accept="image/*" style="display:none" onchange="handleNewItemPic(this)" />
         </div>
         <div>
-          <button id="addItemBtn" type="button" class="btn btn-green" style="width:100%;">+ Add Item</button>
+          <button type="button" class="btn btn-green" style="width:100%;" onclick="addNewItem()">+ Add Item</button>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc =
-        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    }
-
-    const PRODUCT_PICS = {
-      "MD-1":  "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-1.jpg",
-      "MD-2":  "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-2.jpg",
-      "MD-3":  "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-3.jpg",
-      "MD-4":  "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-4.jpg",
-      "MD-5":  "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-5.jpg",
-      "MD-6":  "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-6.jpg",
-      "MD-7":  "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-7.jpg",
-      "MD-8":  "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-8.jpg",
-      "MD-9":  "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-9.jpg",
-      "MD-10": "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-10.jpg",
-      "MD-11": "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-11.jpg",
-      "MD-12": "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-12.jpg",
-      "MD-13": "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-13.jpg",
-      "MD-14": "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-14.jpg",
-      "MD-15": "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-15.jpg",
-      "MD-16": "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-16.jpg"
-    };
-
-    function fallbackPic(code) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90">
-        <rect width="90" height="90" rx="8" fill="#e2e8f0"/>
-        <text x="45" y="47" font-family="Arial" font-size="12" font-weight="bold" fill="#1e293b" text-anchor="middle">${code}</text>
+    function makeBoxPic(label) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84">
+        <rect width="84" height="84" rx="8" fill="#e2e8f0" stroke="#94a3b8"/>
+        <text x="42" y="45" font-family="Arial" font-size="11" font-weight="bold" fill="#1e293b" text-anchor="middle">${label}</text>
       </svg>`;
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
 
-    let billRows = [
-      { code: "MD-1",  name: "F69-400ML Glass Water Cup",           qty: 700, unitRmb: 1.35, img: PRODUCT_PICS["MD-1"] },
-      { code: "MD-2",  name: "F69-350ML Glass Water Cup",           qty: 560, unitRmb: 1.50, img: PRODUCT_PICS["MD-2"] },
-      { code: "MD-3",  name: "F69-380ML Glass Water Cup",           qty: 240, unitRmb: 1.50, img: PRODUCT_PICS["MD-3"] },
-      { code: "MD-4",  name: "F69-300ML Oil Pot",                   qty: 320, unitRmb: 1.80, img: PRODUCT_PICS["MD-4"] },
-      { code: "MD-5",  name: "F69-500ML Oil Pot",                   qty: 350, unitRmb: 1.70, img: PRODUCT_PICS["MD-5"] },
-      { code: "MD-6",  name: "F69-400ML Glass Water Cup (Model 2)", qty: 700, unitRmb: 3.10, img: PRODUCT_PICS["MD-6"] },
-      { code: "MD-7",  name: "HY49482-PP-110g",                     qty: 864, unitRmb: 3.10, img: PRODUCT_PICS["MD-7"] },
-      { code: "MD-8",  name: "Z32-8001 Aroma Bead Night Light",     qty: 432, unitRmb: 2.80, img: PRODUCT_PICS["MD-8"] },
-      { code: "MD-9",  name: "Egg-Bottle Aroma Bead Night Light",   qty: 432, unitRmb: 2.50, img: PRODUCT_PICS["MD-9"] },
-      { code: "MD-10", name: "F69 Glass Water Cup",                 qty: 280, unitRmb: 2.55, img: PRODUCT_PICS["MD-10"] },
-      { code: "MD-11", name: "G8-Straw Hat Oil Spray Bottle 150ML", qty: 480, unitRmb: 1.70, img: PRODUCT_PICS["MD-11"] },
-      { code: "MD-12", name: "A-88 Water Cup 1000ML",               qty: 480, unitRmb: 3.10, img: PRODUCT_PICS["MD-12"] },
-      { code: "MD-13", name: "A-87-700ML Water Cup",                qty: 720, unitRmb: 2.70, img: PRODUCT_PICS["MD-13"] },
-      { code: "MD-14", name: "M10-8804 Plastic Water Cup",          qty: 500, unitRmb: 2.70, img: PRODUCT_PICS["MD-14"] },
-      { code: "MD-15", name: "M10-8808-450ML Square Cup",           qty: 200, unitRmb: 2.00, img: PRODUCT_PICS["MD-15"] },
-      { code: "MD-16", name: "HOME R7-972 Adhesive Hook",           qty: 160, unitRmb: 1.60, img: PRODUCT_PICS["MD-16"] }
+    var billRows = [
+      { code: "MD-1",  name: "F69-400ML Glass Water Cup",           qty: 700, unitRmb: 1.35, img: makeBoxPic("MD-1") },
+      { code: "MD-2",  name: "F69-350ML Glass Water Cup",           qty: 560, unitRmb: 1.50, img: makeBoxPic("MD-2") },
+      { code: "MD-3",  name: "F69-380ML Glass Water Cup",           qty: 240, unitRmb: 1.50, img: makeBoxPic("MD-3") },
+      { code: "MD-4",  name: "F69-300ML Oil Pot",                   qty: 320, unitRmb: 1.80, img: makeBoxPic("MD-4") },
+      { code: "MD-5",  name: "F69-500ML Oil Pot",                   qty: 350, unitRmb: 1.70, img: makeBoxPic("MD-5") },
+      { code: "MD-6",  name: "F69-400ML Glass Water Cup (Model 2)", qty: 700, unitRmb: 3.10, img: makeBoxPic("MD-6") },
+      { code: "MD-7",  name: "HY49482-PP-110g",                     qty: 864, unitRmb: 3.10, img: makeBoxPic("MD-7") },
+      { code: "MD-8",  name: "Z32-8001 Aroma Bead Night Light",     qty: 432, unitRmb: 2.80, img: makeBoxPic("MD-8") },
+      { code: "MD-9",  name: "Egg-Bottle Aroma Bead Night Light",   qty: 432, unitRmb: 2.50, img: makeBoxPic("MD-9") },
+      { code: "MD-10", name: "F69 Glass Water Cup",                 qty: 280, unitRmb: 2.55, img: makeBoxPic("MD-10") },
+      { code: "MD-11", name: "G8-Straw Hat Oil Spray Bottle 150ML", qty: 480, unitRmb: 1.70, img: makeBoxPic("MD-11") },
+      { code: "MD-12", name: "A-88 Water Cup 1000ML",               qty: 480, unitRmb: 3.10, img: makeBoxPic("MD-12") },
+      { code: "MD-13", name: "A-87-700ML Water Cup",                qty: 720, unitRmb: 2.70, img: makeBoxPic("MD-13") },
+      { code: "MD-14", name: "M10-8804 Plastic Water Cup",          qty: 500, unitRmb: 2.70, img: makeBoxPic("MD-14") },
+      { code: "MD-15", name: "M10-8808-450ML Square Cup",           qty: 200, unitRmb: 2.00, img: makeBoxPic("MD-15") },
+      { code: "MD-16", name: "HOME R7-972 Adhesive Hook",           qty: 160, unitRmb: 1.60, img: makeBoxPic("MD-16") }
     ];
 
-    let pendingNewItemPic = null;
-    let activeRowPicIndex = null;
+    var pendingNewItemPic = null;
+    var activeRowIndex = null;
 
-    function showNotice(msg) {
-      const el = document.getElementById("noticeBox");
-      el.textContent = msg;
-      el.style.display = "block";
+    function setMsg(text) {
+      document.getElementById("msgBox").textContent = text;
     }
 
-    function fmt(n, d = 2) {
+    function fmt(n, d) {
       return Number(n || 0).toLocaleString("en-US", {
         minimumFractionDigits: d,
         maximumFractionDigits: d
@@ -309,25 +283,25 @@
     }
 
     function recalcTotalsOnly() {
-      const rate = parseFloat(document.getElementById("currencyRate").value || 0);
-      let sumRmb = 0;
-      let sumPkr = 0;
+      var rate = parseFloat(document.getElementById("currencyRate").value) || 0;
+      var sumRmb = 0;
+      var sumPkr = 0;
+      var trs = document.querySelectorAll("#rowsBody tr");
 
-      const trs = document.querySelectorAll("#rowsBody tr");
-      trs.forEach((tr, idx) => {
-        const row = billRows[idx];
-        if (!row) return;
-        const lineRmb = Number(row.qty || 0) * Number(row.unitRmb || 0);
-        const linePkr = lineRmb * rate;
+      for (var i = 0; i < billRows.length; i++) {
+        var row = billRows[i];
+        var lineRmb = (Number(row.qty) || 0) * (Number(row.unitRmb) || 0);
+        var linePkr = lineRmb * rate;
         sumRmb += lineRmb;
         sumPkr += linePkr;
 
-        const rmbEl = tr.querySelector(".cell-tot-rmb");
-        const rateEl = tr.querySelector(".cell-rate");
-        const pkrEl = tr.querySelector(".cell-tot-pkr");
-
-        if (rmbEl) rmbEl.textContent = `${fmt(lineRmb, 2)} RMB`; if (rateEl) rateEl.textContent = fmt(rate, 2); if (pkrEl) pkrEl.textContent = `${fmt(linePkr, 2)} PKR`;
-      });
+        var tr = trs[i];
+        if (tr) {
+          tr.querySelector(".cell-tot-rmb").textContent = fmt(lineRmb, 2) + " RMB";
+          tr.querySelector(".cell-rate").textContent = fmt(rate, 2);
+          tr.querySelector(".cell-tot-pkr").textContent = fmt(linePkr, 2) + " PKR";
+        }
+      }
 
       document.getElementById("grandRmb").textContent = fmt(sumRmb, 2);
       document.getElementById("activeRateText").textContent = fmt(rate, 2);
@@ -335,23 +309,141 @@
     }
 
     function renderTable() {
-      const rate = parseFloat(document.getElementById("currencyRate").value || 0);
-      const tbody = document.getElementById("rowsBody");
-      tbody.innerHTML = "";
+      var rate = parseFloat(document.getElementById("currencyRate").value) || 0;
+      var tbody = document.getElementById("rowsBody");
+      var html = "";
 
-      billRows.forEach((row, idx) => {
-        const lineRmb = Number(row.qty || 0) * Number(row.unitRmb || 0);
-        const linePkr = lineRmb * rate;
+      for (var i = 0; i < billRows.length; i++) {
+        var row = billRows[i];
+        var lineRmb = (Number(row.qty) || 0) * (Number(row.unitRmb) || 0);
+        var linePkr = lineRmb * rate;
+        var safeName = String(row.name || "").replace(/"/g, "&quot;");
 
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><strong>${row.code}</strong></td>
-          <td>
-            <img class="thumb" src="${row.img || fallbackPic(row.code)}" alt="${row.code}" onerror="this.onerror=null;this.src='${fallbackPic(row.code)}';" />
-            <button type="button" class="btn btn-dark btn-sm no-print" onclick="pickRowPic(${idx})">Pic</button>
-          </td>
-          <td><input class="cell-input" type="text" value="${(row.name \vert{}\vert{} "").replace(/"/g, "&quot;")}" oninput="updateRowField(${idx}, 'name', this.value)" /></td>
-          <td><input class="cell-input" type="number" step="1" value="${row.qty}" oninput="updateRowField(${idx}, 'qty', parseFloat(this.value || 0))" /></td>
-          <td><input class="cell-input" type="number" step="0.01" value="${row.unitRmb}" oninput="updateRowField(${idx}, 'unitRmb', parseFloat(this.value || 0))" /></td>
-          <td><strong class="cell-tot-rmb">${fmt(lineRmb, 2)} RMB</strong></td>
-          <td>
+        html += "<tr>" +
+          "<td><strong>" + row.code + "</strong></td>" +
+          "<td><img class='thumb' src='" + row.img + "' alt='" + row.code + "' />" +
+          "<button type='button' class='btn btn-dark btn-sm no-print' onclick='openRowPic(" + i + ")'>Pic</button></td>" +
+          "<td><input class='cell-input' type='text' value=\"" + safeName + "\" oninput='billRows[" + i + "].name=this.value' /></td>" +
+          "<td><input class='cell-input' type='number' step='1' value='" + row.qty + "' oninput='billRows[" + i + "].qty=parseFloat(this.value)||0;recalcTotalsOnly();' /></td>" +
+          "<td><input class='cell-input' type='number' step='0.01' value='" + row.unitRmb + "' oninput='billRows[" + i + "].unitRmb=parseFloat(this.value)||0;recalcTotalsOnly();' /></td>" +
+          "<td><strong class='cell-tot-rmb'>" + fmt(lineRmb, 2) + " RMB</strong></td>" +
+          "<td><strong class='cell-rate'>" + fmt(rate, 2) + "</strong></td>" +
+          "<td><strong class='cell-tot-pkr'>" + fmt(linePkr, 2) + " PKR</strong></td>" +
+          "</tr>";
+      }
+
+      tbody.innerHTML = html;
+      recalcTotalsOnly();
+    }
+
+    function applyNewRate() {
+      var val = parseFloat(document.getElementById("quickAddRate").value);
+      if (!isNaN(val) && val > 0) {
+        document.getElementById("currencyRate").value = val;
+        document.getElementById("quickAddRate").value = "";
+        recalcTotalsOnly();
+        setMsg("Rate updated to " + fmt(val, 2));
+      }
+    }
+
+    function openRowPic(idx) {
+      activeRowIndex = idx;
+      document.getElementById("rowPicInput").click();
+    }
+
+    function handleRowPicChange(input) {
+      var file = input.files && input.files[0];
+      if (!file || activeRowIndex === null) return;
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        billRows[activeRowIndex].img = ev.target.result;
+        activeRowIndex = null;
+        renderTable();
+        setMsg("Row picture added.");
+      };
+      reader.readAsDataURL(file);
+      input.value = "";
+    }
+
+    function handleNewItemPic(input) {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        pendingNewItemPic = ev.target.result;
+        document.getElementById("newItemPicBtn").textContent = "Pic Ready";
+        setMsg("New item picture selected.");
+      };
+      reader.readAsDataURL(file);
+      input.value = "";
+    }
+
+    function addNewItem() {
+      var codeVal = document.getElementById("itemCode").value.trim();
+      var code = codeVal || ("MD-" + (billRows.length + 1));
+      var nameVal = document.getElementById("itemName").value.trim();
+      var name = nameVal || "Added Item";
+      var qty = parseFloat(document.getElementById("itemQty").value) || 1;
+      var unitRmb = parseFloat(document.getElementById("itemRmb").value) || 0;
+
+      billRows.push({
+        code: code,
+        name: name,
+        qty: qty,
+        unitRmb: unitRmb,
+        img: pendingNewItemPic || makeBoxPic(code)
+      });
+
+      pendingNewItemPic = null;
+      document.getElementById("newItemPicBtn").textContent = "Select Pic";
+      document.getElementById("itemCode").value = "";
+      document.getElementById("itemName").value = "";
+      renderTable();
+      setMsg("Added item: " + code + " (" + name + ")");
+    }
+
+    function handlePhotoAdd(input) {
+      var files = input.files;
+      if (!files || !files.length) return;
+      for (var i = 0; i < files.length; i++) {
+        (function (file) {
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            var idx = billRows.length + 1;
+            var cleanName = (file.name || "Photo Item").replace(/\.[^/.]+$/, "");
+            billRows.push({
+              code: "PIC-" + idx,
+              name: cleanName,
+              qty: 1,
+              unitRmb: 0,
+              img: ev.target.result
+            });
+            renderTable();
+            setMsg("Added picture item: " + cleanName);
+          };
+          reader.readAsDataURL(file);
+        })(files[i]);
+      }
+      input.value = "";
+    }
+
+    function handlePdfAdd(input) {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      var idx = billRows.length + 1;
+      billRows.push({
+        code: "PDF-" + idx,
+        name: "PDF Challan: " + file.name,
+        qty: 1,
+        unitRmb: 0,
+        img: makeBoxPic("PDF")
+      });
+      renderTable();
+      setMsg("Added PDF file: " + file.name + " (click Pic on the row to attach a picture).");
+      input.value = "";
+    }
+
+    renderTable();
+  </script>
+</body>
+</html>
