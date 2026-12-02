@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Converted Supplier Bill — Actual Product Pictures, RMB, Rate &amp; PDF</title>
+  <title>Converted Supplier Bill — PDF, Pictures, RMB &amp; Rate</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -99,6 +100,28 @@
       border: 1px solid #cbd5e1;
       display: block;
     }
+    .pdf-pages-preview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .pdf-page-card {
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 6px;
+      background: #f9fafb;
+      width: 150px;
+      font-size: 11px;
+    }
+    .pdf-page-card img {
+      width: 100%;
+      height: 110px;
+      object-fit: cover;
+      border-radius: 4px;
+      display: block;
+      margin-bottom: 4px;
+    }
     .add-box {
       margin-top: 16px;
       background: #f9fafb;
@@ -121,6 +144,16 @@
       flex-wrap: wrap;
       gap: 20px;
     }
+    .note-bar {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #fefce8;
+      border: 1px solid #fde047;
+      font-size: 12px;
+      color: #713f12;
+      display: none;
+    }
     @media print {
       body { background: #ffffff; padding: 0; }
       .container { box-shadow: none; max-width: 100%; padding: 6px; }
@@ -132,10 +165,10 @@
 <body>
   <div class="container">
     <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; align-items:center;">
-      <h1>Converted Supplier Bill — Product Pictures, RMB, Rate &amp; Add</h1>
+      <h1>Converted Supplier Bill — PDF, Pictures, RMB &amp; Rate</h1>
       <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button id="pdfBtnImport" type="button" class="btn btn-dark">+ Add PDF</button>
-        <input id="pdfFileInput" type="file" accept="application/pdf,.pdf" style="display:none" />
+        <button id="addPdfBtn" type="button" class="btn btn-dark">+ Add PDF</button>
+        <input id="pdfInput" type="file" accept="application/pdf,.pdf" style="display:none" />
 
         <button id="photoBtn" type="button" class="btn btn-dark">+ Add Picture</button>
         <input id="photoInput" type="file" accept="image/*" capture="environment" multiple style="display:none" />
@@ -144,6 +177,8 @@
         <button id="pdfBtn" type="button" class="btn btn-green">Download PDF</button>
       </div>
     </div>
+
+    <div id="noteBar" class="note-bar no-print"></div>
 
     <div class="top-rate-bar no-print">
       <div class="field">
@@ -181,6 +216,8 @@
       <div>Total PKR: <span id="grandPkr">0.00</span> PKR</div>
     </div>
 
+    <div id="pdfPagesBox" class="pdf-pages-preview no-print"></div>
+
     <div class="add-box no-print">
       <strong>+ Add New Item to Bill</strong>
       <div class="add-grid">
@@ -212,6 +249,11 @@
   </div>
 
   <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
     const PRODUCT_PICS = {
       "MD-1":  "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-1.jpg",
       "MD-2":  "https://raw.githubusercontent.com/nasirkawaiz1-creator/china-supplier-bill-pkr/main/pics/md-2.jpg",
@@ -247,186 +289,4 @@
       { code: "MD-5",  name: "F69-500ML Oil Pot",                   qty: 350, unitRmb: 1.70, img: PRODUCT_PICS["MD-5"] },
       { code: "MD-6",  name: "F69-400ML Glass Water Cup (Model 2)", qty: 700, unitRmb: 3.10, img: PRODUCT_PICS["MD-6"] },
       { code: "MD-7",  name: "HY49482-PP-110g",                     qty: 864, unitRmb: 3.10, img: PRODUCT_PICS["MD-7"] },
-      { code: "MD-8",  name: "Z32-8001 Aroma Bead Night Light",     qty: 432, unitRmb: 2.80, img: PRODUCT_PICS["MD-8"] },
-      { code: "MD-9",  name: "Egg-Bottle Aroma Bead Night Light",   qty: 432, unitRmb: 2.50, img: PRODUCT_PICS["MD-9"] },
-      { code: "MD-10", name: "F69 Glass Water Cup",                 qty: 280, unitRmb: 2.55, img: PRODUCT_PICS["MD-10"] },
-      { code: "MD-11", name: "G8-Straw Hat Oil Spray Bottle 150ML", qty: 480, unitRmb: 1.70, img: PRODUCT_PICS["MD-11"] },
-      { code: "MD-12", name: "A-88 Water Cup 1000ML",               qty: 480, unitRmb: 3.10, img: PRODUCT_PICS["MD-12"] },
-      { code: "MD-13", name: "A-87-700ML Water Cup",                qty: 720, unitRmb: 2.70, img: PRODUCT_PICS["MD-13"] },
-      { code: "MD-14", name: "M10-8804 Plastic Water Cup",          qty: 500, unitRmb: 2.70, img: PRODUCT_PICS["MD-14"] },
-      { code: "MD-15", name: "M10-8808-450ML Square Cup",           qty: 200, unitRmb: 2.00, img: PRODUCT_PICS["MD-15"] },
-      { code: "MD-16", name: "HOME R7-972 Adhesive Hook",           qty: 160, unitRmb: 1.60, img: PRODUCT_PICS["MD-16"] }
-    ];
-
-    let pendingNewItemPic = null;
-    let activeRowPicIndex = null;
-
-    function fmt(n, d = 2) {
-      return Number(n || 0).toLocaleString("en-US", {
-        minimumFractionDigits: d,
-        maximumFractionDigits: d
-      });
-    }
-
-    function renderTable() {
-      const rate = parseFloat(document.getElementById("currencyRate").value || 0);
-      const tbody = document.getElementById("rowsBody");
-      tbody.innerHTML = "";
-
-      let sumRmb = 0;
-      let sumPkr = 0;
-
-      billRows.forEach((row, idx) => {
-        const lineRmb = Number(row.qty || 0) * Number(row.unitRmb || 0);
-        const linePkr = lineRmb * rate;
-        sumRmb += lineRmb;
-        sumPkr += linePkr;
-
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td><strong>${row.code}</strong></td>
-          <td>
-            <img class="thumb" src="${row.img || fallbackPic(row.code)}" alt="${row.code}" onerror="this.onerror=null;this.src='${fallbackPic(row.code)}';" />
-            <button type="button" class="btn btn-dark btn-sm no-print" onclick="pickRowPic(${idx})">Pic</button>
-          </td>
-          <td>${row.name}</td>
-          <td>${fmt(row.qty, 0)}</td>
-          <td>${fmt(row.unitRmb, 2)} RMB</td>
-          <td><strong>${fmt(lineRmb, 2)} RMB</strong></td>
-          <td><strong>${fmt(rate, 2)}</strong></td>
-          <td><strong>${fmt(linePkr, 2)} PKR</strong></td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      document.getElementById("grandRmb").textContent = fmt(sumRmb, 2);
-      document.getElementById("activeRateText").textContent = fmt(rate, 2);
-      document.getElementById("grandPkr").textContent = fmt(sumPkr, 2);
-    }
-
-    window.pickRowPic = function (idx) {
-      activeRowPicIndex = idx;
-      document.getElementById("rowPicInput").click();
-    };
-
-    document.getElementById("rowPicInput").addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file || activeRowPicIndex === null) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        billRows[activeRowPicIndex].img = reader.result;
-        activeRowPicIndex = null;
-        renderTable();
-      };
-      reader.readAsDataURL(file);
-      e.target.value = "";
-    });
-
-    document.getElementById("newItemPicBtn").addEventListener("click", () => {
-      document.getElementById("newItemPicInput").click();
-    });
-
-    document.getElementById("newItemPicInput").addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        pendingNewItemPic = reader.result;
-        document.getElementById("newItemPicBtn").textContent = "Pic Ready ✓";
-      };
-      reader.readAsDataURL(file);
-      e.target.value = "";
-    });
-
-    document.getElementById("currencyRate").addEventListener("input", renderTable);
-
-    document.getElementById("applyRateBtn").addEventListener("click", () => {
-      const newRateVal = parseFloat(document.getElementById("quickAddRate").value);
-      if (!isNaN(newRateVal) && newRateVal > 0) {
-        document.getElementById("currencyRate").value = newRateVal;
-        document.getElementById("quickAddRate").value = "";
-        renderTable();
-      }
-    });
-
-    document.getElementById("addItemBtn").addEventListener("click", () => {
-      const code = (document.getElementById("itemCode").value || `MD-${billRows.length + 1}`).trim();
-      const name = (document.getElementById("itemName").value || "New Supplier Item").trim();
-      const qty = parseFloat(document.getElementById("itemQty").value || 1);
-      const unitRmb = parseFloat(document.getElementById("itemRmb").value || 0);
-
-      billRows.push({
-        code,
-        name,
-        qty,
-        unitRmb,
-        img: pendingNewItemPic || fallbackPic(code)
-      });
-      pendingNewItemPic = null;
-      document.getElementById("newItemPicBtn").textContent = "Select Item Pic";
-      document.getElementById("itemCode").value = "";
-      document.getElementById("itemName").value = "";
-      renderTable();
-    });
-
-    document.getElementById("photoBtn").addEventListener("click", () => {
-      document.getElementById("photoInput").click();
-    });
-
-    document.getElementById("photoInput").addEventListener("change", (e) => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-      files.forEach((file) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          billRows.push({
-            code: `PIC-${billRows.length + 1}`,
-            name: file.name || "Product Photo",
-            qty: 1,
-            unitRmb: 0,
-            img: reader.result
-          });
-          renderTable();
-        };
-        reader.readAsDataURL(file);
-      });
-      e.target.value = "";
-    });
-
-    document.getElementById("pdfBtnImport").addEventListener("click", () => {
-      document.getElementById("pdfFileInput").click();
-    });
-
-    document.getElementById("pdfFileInput").addEventListener("change", async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const buf = await file.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      let raw = "";
-      for (let i = 0; i < bytes.length; i++) raw += String.fromCharCode(bytes[i]);
-      const foundCodes = [...new Set([...raw.matchAll(/\b(MD-\d+)\b/g)].map((m) => m[1]))];
-      if (foundCodes.length) {
-        foundCodes.forEach((c) => {
-          if (!billRows.some((r) => r.code === c)) {
-            billRows.push({
-              code: c,
-              name: `Item ${c} (from ${file.name})`,
-              qty: 1,
-              unitRmb: 0,
-              img: PRODUCT_PICS[c] || fallbackPic(c)
-            });
-          }
-        });
-        renderTable();
-      }
-      e.target.value = "";
-    });
-
-    document.getElementById("pdfBtn").addEventListener("click", () => {
-      window.print();
-    });
-
-    renderTable();
-  </script>
-</body>
-</html>
+      { code: "MD-
