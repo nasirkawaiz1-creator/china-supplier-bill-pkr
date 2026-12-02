@@ -31,7 +31,7 @@
     th, td { border: 1px solid #e5e7eb; padding: 7px; text-align: left; vertical-align: middle; }
     th { background: #1f2937; color: #ffffff; }
     .pkr-highlight { color: #065f46; background: #ecfdf5; }
-    .thumb { width: 68px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; display: block; }
+    .thumb { width: 68px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; display: block; cursor: pointer; }
     .pdf-sheet-section { margin-top: 16px; padding: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; display: none; }
     .pdf-sheet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 10px; }
     .pdf-sheet-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
@@ -59,7 +59,7 @@
       <label for="ownerPinInput">Owner PIN</label>
       <input id="ownerPinInput" type="password" value="1234" />
     </div>
-    <button type="button" class="btn" style="width:100%; margin-top:12px;" onclick="doLogin()">Login to System</button>
+    <button id="loginSystemBtn" type="button" class="btn" style="width:100%; margin-top:12px;">Login to System</button>
     <div id="lockErr" class="err-text"></div>
   </div>
 
@@ -75,7 +75,7 @@
         <button type="button" class="btn btn-amber" onclick="saveStock()">Save Stock</button>
         <button type="button" class="btn btn-red" onclick="clearAllBill()">Delete All</button>
         <button type="button" class="btn btn-green" onclick="window.print()">Download PDF</button>
-        <button type="button" class="btn btn-dark" onclick="doLogout()">Logout</button>
+        <button id="logoutSystemBtn" type="button" class="btn btn-dark">Logout</button>
       </div>
     </div>
 
@@ -101,6 +101,7 @@
       <div>Total RMB: <span id="grandRmb">0.00</span> RMB</div>
     </div>
 
+    <div style="overflow-x:auto;">
     <table>
       <thead>
         <tr>
@@ -118,6 +119,7 @@
       </thead>
       <tbody id="rowsBody"></tbody>
     </table>
+    </div>
 
     <div id="addedPagesRecord" class="record-box">
       <strong>Added PDF Pages Record:</strong> <span id="addedPagesText">None yet</span>
@@ -170,22 +172,40 @@
       return out || "Supplier Item";
     }
 
-    function doLogin() {
-      var v = (document.getElementById("ownerPinInput").value || "").trim();
-      if (v === OWNER_PIN || v === "") {
-        document.getElementById("lockErr").textContent = "";
-        document.getElementById("ownerLockScreen").style.display = "none";
-        document.getElementById("ownerAppScreen").style.display = "block";
-        renderTable();
-      } else {
-        document.getElementById("lockErr").textContent = "Wrong PIN.";
-      }
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
-    function doLogout() {
-      document.getElementById("ownerAppScreen").style.display = "none";
-      document.getElementById("ownerLockScreen").style.display = "block";
+    /* ---------- LOGIN / LOGOUT ---------- */
+    function openAppView() {
+      var lockEl = document.getElementById("ownerLockScreen");
+      var appEl = document.getElementById("ownerAppScreen");
+      if (lockEl) lockEl.style.display = "none";
+      if (appEl) appEl.style.display = "block";
+      renderTable();
     }
+
+    function closeAppView() {
+      var lockEl = document.getElementById("ownerLockScreen");
+      var appEl = document.getElementById("ownerAppScreen");
+      if (appEl) appEl.style.display = "none";
+      if (lockEl) lockEl.style.display = "block";
+      var inp = document.getElementById("ownerPinInput");
+      if (inp) inp.value = "";
+    }
+
+    function doLogin() {
+      var inp = document.getElementById("ownerPinInput");
+      var err = document.getElementById("lockErr");
+      var v = inp ? String(inp.value || "").trim() : "";
+      if (v === OWNER_PIN) {
+        if (err) err.textContent = "";
+        openAppView();
+      } else if (err) {
+        err.textContent = "Wrong PIN.";
+      }
+    }
+    window.doLogin = doLogin;
 
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -236,4 +256,242 @@
         var lineRmb = (Number(row.qty) || 0) * unitRmb;
         var linePkr = lineRmb * rate;
         sumRmb += lineRmb;
-        sumPkr += lineP
+        sumPkr += linePkr;
+        if (trs[i]) {
+          trs[i].querySelector(".cell-tot-pkr").textContent = fmt(linePkr, 2) + " PKR";
+          trs[i].querySelector(".cell-unit-pkr").textContent = fmt(unitPkr, 2) + " PKR";
+          trs[i].querySelector(".cell-rate").textContent = fmt(rate, 2);
+          trs[i].querySelector(".cell-tot-rmb").textContent = fmt(lineRmb, 2) + " RMB";
+        }
+      }
+      document.getElementById("grandPkr").textContent = fmt(sumPkr, 2);
+      document.getElementById("activeRateText").textContent = fmt(rate, 2);
+      document.getElementById("grandRmb").textContent = fmt(sumRmb, 2);
+    }
+
+    function renderPdfSheets() {
+      var sec = document.getElementById("pdfSheetSection");
+      var grid = document.getElementById("pdfSheetGrid");
+      if (!pdfSheetPages.length) { sec.style.display = "none"; grid.innerHTML = ""; return; }
+      sec.style.display = "block";
+      var html = "";
+      for (var i = 0; i < pdfSheetPages.length; i++) {
+        var title = esc(toEnglishOnly(pdfSheetPages[i].title));
+        html += "<div class='pdf-sheet-card'><img src='" + pdfSheetPages[i].img + "' alt='Page " + (i + 1) + "' /><div style='display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px;'><span style='font-size:12px; font-weight:bold;'>" + title + "</span><div class='no-print'><button type='button' class='btn btn-green btn-sm' onclick='moveSinglePdfPageToStock(" + i + ")'>Add to Stock</button> <button type='button' class='btn btn-red btn-sm' onclick='deleteSinglePdfPage(" + i + ")'>Delete</button></div></div></div>";
+      }
+      grid.innerHTML = html;
+    }
+
+    function moveSinglePdfPageToStock(idx) {
+      var pageObj = pdfSheetPages[idx];
+      if (!pageObj) return;
+      var title = toEnglishOnly(pageObj.title);
+      billRows.push({ code: "CN-" + (billRows.length + 1), name: title, qty: 1, unitRmb: 0, img: pageObj.img });
+      addedPagesLog.push(title);
+      pdfSheetPages.splice(idx, 1);
+      renderTable();
+      setMsg("Moved '" + title + "' to Stock & record.");
+    }
+
+    function addAllPdfPagesToStock() {
+      if (!pdfSheetPages.length) { setMsg("No pending PDF pages."); return; }
+      var count = pdfSheetPages.length;
+      while (pdfSheetPages.length > 0) { moveSinglePdfPageToStock(0); }
+      setMsg(count + " PDF page(s) moved to Stock & record.");
+    }
+
+    function deleteSinglePdfPage(idx) {
+      pdfSheetPages.splice(idx, 1);
+      renderPdfSheets();
+      setMsg("Pending PDF page deleted.");
+    }
+
+    function deletePdfSheets() {
+      pdfSheetPages = [];
+      renderPdfSheets();
+      setMsg("All pending PDF pages deleted.");
+    }
+
+    /* ---------- MAIN TABLE (no percentage / markup column) ---------- */
+    function renderTable() {
+      var rate = parseFloat(document.getElementById("currencyRate").value) || 0;
+      var tbody = document.getElementById("rowsBody");
+      var html = "";
+      for (var i = 0; i < billRows.length; i++) {
+        var r = billRows[i];
+        var unitRmb = Number(r.unitRmb) || 0;
+        var lineRmb = (Number(r.qty) || 0) * unitRmb;
+        html += "<tr>" +
+          "<td><input class='cell-input' type='text' value=\"" + esc(r.code) + "\" oninput='updateRowField(" + i + ",\"code\",this.value)' /></td>" +
+          "<td><img class='thumb' src='" + r.img + "' alt='Item' title='Click to change picture' onclick='pickRowPic(" + i + ")' /></td>" +
+          "<td><input class='cell-input' type='text' value=\"" + esc(r.name) + "\" onchange='updateRowName(" + i + ",this)' /></td>" +
+          "<td class='pkr-highlight cell-tot-pkr'>" + fmt(lineRmb * rate, 2) + " PKR</td>" +
+          "<td class='pkr-highlight cell-unit-pkr'>" + fmt(unitRmb * rate, 2) + " PKR</td>" +
+          "<td class='cell-rate'>" + fmt(rate, 2) + "</td>" +
+          "<td><input class='cell-input' type='number' step='1' value='" + (Number(r.qty) || 0) + "' oninput='updateRowField(" + i + ",\"qty\",this.value)' /></td>" +
+          "<td><input class='cell-input' type='number' step='0.01' value='" + unitRmb + "' oninput='updateRowField(" + i + ",\"unitRmb\",this.value)' /></td>" +
+          "<td class='cell-tot-rmb'>" + fmt(lineRmb, 2) + " RMB</td>" +
+          "<td class='no-print'><button type='button' class='btn btn-red btn-sm' onclick='deleteRow(" + i + ")'>Delete</button></td>" +
+          "</tr>";
+      }
+      tbody.innerHTML = html;
+      renderAddedLog();
+      renderPdfSheets();
+      recalcTotalsOnly();
+    }
+
+    function updateRowField(i, field, val) {
+      if (!billRows[i]) return;
+      if (field === "qty" || field === "unitRmb") billRows[i][field] = parseFloat(val) || 0;
+      else billRows[i][field] = val;
+      recalcTotalsOnly();
+    }
+
+    function updateRowName(i, el) {
+      if (!billRows[i]) return;
+      var eng = toEnglishOnly(el.value);
+      billRows[i].name = eng;
+      el.value = eng;
+    }
+
+    function deleteRow(i) {
+      billRows.splice(i, 1);
+      renderTable();
+      setMsg("Item deleted.");
+    }
+
+    function clearAllBill() {
+      if (!confirm("Delete all stock items and pending PDF pages?")) return;
+      billRows = [];
+      pdfSheetPages = [];
+      addedPagesLog = [];
+      renderTable();
+      setMsg("All items cleared.");
+    }
+
+    /* ---------- RATE ---------- */
+    function applyNewRate() {
+      var v = parseFloat(document.getElementById("quickAddRate").value);
+      if (!(v > 0)) { setMsg("Enter a valid RMB rate first."); return; }
+      document.getElementById("currencyRate").value = v.toFixed(2);
+      document.getElementById("quickAddRate").value = "";
+      renderTable();
+      setMsg("RMB rate updated: 1 RMB = " + v.toFixed(2) + " PKR. All PKR prices recalculated.");
+    }
+
+    /* ---------- PICTURES ---------- */
+    function readFileAsDataURL(file) {
+      return new Promise(function (resolve, reject) {
+        var fr = new FileReader();
+        fr.onload = function () { resolve(fr.result); };
+        fr.onerror = function () { reject(new Error("Read failed")); };
+        fr.readAsDataURL(file);
+      });
+    }
+
+    function pickRowPic(i) {
+      activeRowIndex = i;
+      document.getElementById("rowPicInput").click();
+    }
+
+    function handleRowPicChange(inp) {
+      var f = inp.files && inp.files[0];
+      if (!f || activeRowIndex === null) return;
+      readFileAsDataURL(f).then(function (url) {
+        billRows[activeRowIndex].img = url;
+        activeRowIndex = null;
+        inp.value = "";
+        renderTable();
+        setMsg("Picture updated.");
+      });
+    }
+
+    function handleNewItemPic(inp) {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      readFileAsDataURL(f).then(function (url) {
+        pendingNewItemPic = url;
+        document.getElementById("newItemPicBtn").textContent = "Pic Selected ✓";
+      });
+    }
+
+    function handlePhotoAdd(inp) {
+      var files = Array.prototype.slice.call(inp.files || []);
+      if (!files.length) return;
+      Promise.all(files.map(readFileAsDataURL)).then(function (urls) {
+        urls.forEach(function (u, k) {
+          billRows.push({ code: "CN-" + (billRows.length + 1), name: toEnglishOnly(files[k].name.replace(/\.[^.]+$/, "")), qty: 1, unitRmb: 0, img: u });
+        });
+        inp.value = "";
+        renderTable();
+        setMsg(urls.length + " picture(s) added as stock item(s). Enter RMB price and qty.");
+      });
+    }
+
+    /* ---------- PDF ---------- */
+    function handlePdfAdd(inp) {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      if (!window.pdfjsLib) { setMsg("PDF engine did not load. Check internet connection and reload."); return; }
+      setMsg("Reading PDF pages...");
+      var baseName = toEnglishOnly(f.name.replace(/\.pdf$/i, ""));
+      f.arrayBuffer().then(function (buf) {
+        return pdfjsLib.getDocument({ data: buf }).promise;
+      }).then(function (pdf) {
+        var chain = Promise.resolve();
+        var added = 0;
+        for (var p = 1; p <= pdf.numPages; p++) {
+          (function (pageNo) {
+            chain = chain.then(function () {
+              return pdf.getPage(pageNo).then(function (page) {
+                var vp = page.getViewport({ scale: 1.5 });
+                var canvas = document.createElement("canvas");
+                canvas.width = vp.width; canvas.height = vp.height;
+                return page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise.then(function () {
+                  pdfSheetPages.push({ title: baseName + " - Page " + pageNo, img: canvas.toDataURL("image/jpeg", 0.8) });
+                  added++;
+                });
+              });
+            });
+          })(p);
+        }
+        return chain.then(function () { return added; });
+      }).then(function (n) {
+        inp.value = "";
+        renderPdfSheets();
+        setMsg(n + " PDF page(s) loaded as pending. Click 'Add to Stock' to move them into stock.");
+      }).catch(function (e) {
+        console.error(e);
+        setMsg("Could not read this PDF.");
+      });
+    }
+
+    /* ---------- ADD NEW ITEM ---------- */
+    function addNewItem() {
+      var code = document.getElementById("itemCode").value.trim() || ("MD-" + (billRows.length + 1));
+      var name = toEnglishOnly(document.getElementById("itemName").value.trim());
+      var qty = parseFloat(document.getElementById("itemQty").value) || 0;
+      var rmb = parseFloat(document.getElementById("itemRmb").value) || 0;
+      billRows.push({ code: code, name: name, qty: qty, unitRmb: rmb, img: pendingNewItemPic || makeBoxPic(code) });
+      pendingNewItemPic = null;
+      document.getElementById("newItemPicBtn").textContent = "Select Pic";
+      document.getElementById("itemCode").value = "";
+      document.getElementById("itemName").value = "";
+      renderTable();
+      setMsg("Item '" + code + "' added.");
+    }
+
+    /* ---------- WIRE UP BUTTONS ---------- */
+    (function wire() {
+      var loginBtn = document.getElementById("loginSystemBtn");
+      var logoutBtn = document.getElementById("logoutSystemBtn");
+      var pinInp = document.getElementById("ownerPinInput");
+      if (loginBtn) loginBtn.addEventListener("click", doLogin);
+      if (logoutBtn) logoutBtn.addEventListener("click", closeAppView);
+      if (pinInp) pinInp.addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
+    })();
+  </script>
+</body>
+</html>
+```[cite: 9, 10]
+
